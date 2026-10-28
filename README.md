@@ -1,4 +1,4 @@
-# Flag Forge
+# Flag Composer
 
 Procedural flags for countries that never existed. One `index.html`, no dependencies, no
 build step, no network calls.
@@ -13,6 +13,7 @@ build step, no network calls.
 - **18 curated palettes** built the way real flags are: one field, one metal, distinct
   accents. Adjacent regions are checked for contrast, emblems are coloured against whatever
   is actually behind them, and a flag never repeats a colour.
+- **Four ratios** — 3:2, 1:1, 2:3, 1:2. Every layout, emblem and export follows the chosen shape.
 - **Locks** for layout, colours and symbol: unlocked properties regenerate around them.
 - **History** of the last 30 flags with previous/next, and a favourites gallery stored in
   `localStorage` that restores every setting.

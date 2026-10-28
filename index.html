@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Flag Forge — procedural flags for countries that never existed</title>
+<title>Flag Composer — procedural flags for countries that never existed</title>
 <meta name="description" content="Generate believable flags for fictional countries. Layouts, symbols and palettes built from real vexillology rules.">
 <meta name="theme-color" content="#f4f1ea">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Flag Forge">
+<meta property="og:title" content="Flag Composer">
 <meta property="og:description" content="Procedural flags for countries that never existed.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f4f1ea'/%3E%3Crect x='6' y='8' width='20' height='16' rx='2' fill='%231f3a5f'/%3E%3Cpath d='M6 16h20' stroke='%23f4f1ea' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23d9a521'/%3E%3C/svg%3E">
 <style>
@@ -108,11 +108,11 @@
     padding: 6px clamp(14px, 4vw, 32px) 10px;
   }
 
-  /* The flag takes the height the stage actually has, and the 3:2 shape gives the width. */
+  /* The card is sized by fitFlag: width from the available room, height from the chosen ratio. */
   .flag-card {
     width: var(--flag-w, min(920px, 100%));
     max-width: 100%;
-    aspect-ratio: 3 / 2;
+    aspect-ratio: var(--flag-ratio, 3 / 2);
     border-radius: var(--radius);
     overflow: hidden;
     background: var(--card);
@@ -167,10 +167,10 @@
 
   .controls {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2.1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1.35fr);
     grid-template-areas:
-      "layout symbol palette"
-      "colours complexity complexity";
+      "layout symbol palette palette"
+      "colours ratio complexity complexity";
     gap: 12px;
     max-width: 1040px;
     margin: 0 auto 12px;
@@ -180,6 +180,7 @@
   .control-symbol { grid-area: symbol; }
   .control-palette { grid-area: palette; }
   .control-colours { grid-area: colours; }
+  .control-ratio { grid-area: ratio; }
   .control-complexity { grid-area: complexity; }
 
   .control { min-width: 0; }
@@ -293,17 +294,36 @@
     cursor: pointer;
   }
 
-  .range-wrap { display: flex; align-items: center; gap: 10px; }
-  @media (max-width: 430px) { .range-wrap output { display: none; } }
-
-  .range-wrap output { font-size: 12px; font-weight: 700; color: var(--ink-soft); min-width: 62px; text-align: right; }
-
-  input[type="range"] {
-    flex: 1;
-    height: 40px;
-    accent-color: var(--accent);
-    background: transparent;
+  .segmented {
+    display: flex;
+    gap: 5px;
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--card);
   }
+
+  .segmented button {
+    flex: 1;
+    min-width: 0;
+    height: 32px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 650;
+    color: var(--ink-soft);
+    transition: background 140ms ease, color 140ms ease;
+  }
+
+  .segmented button:hover { background: var(--paper-2); }
+
+  .segmented button[aria-pressed="true"] {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  @media (max-width: 430px) { .segmented button { font-size: 11px; } }
 
   /* ---------------------------------------------------------------- actions */
   .actions {
@@ -419,7 +439,7 @@
     text-align: left;
   }
 
-  .fav-item svg { width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: 7px; display: block; }
+  .fav-item svg { width: 100%; height: auto; border-radius: 7px; display: block; }
   .fav-item span { font-size: 11.5px; font-weight: 700; }
   .fav-item small { font-size: 10.5px; color: var(--ink-soft); }
 
@@ -463,11 +483,13 @@
       grid-template-areas:
         "layout symbol"
         "palette palette"
-        "colours colours"
+        "colours ratio"
         "complexity complexity";
       gap: 10px;
     }
     select { height: 38px; font-size: 13px; }
+    /* On a short phone the panel scrolls inside itself instead of covering the flag. */
+    .panel { max-height: 62dvh; overflow-y: auto; overscroll-behavior: contain; }
     .actions { gap: 6px; }
     .primary { height: 46px; font-size: 14px; }
     .hint { display: none; }
@@ -486,7 +508,7 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M5 3v18"></path><path d="M5 4h13l-2.5 4L18 12H5"></path>
     </svg>
-    Flag Forge<span class="full">&nbsp;— countries that never existed</span>
+    Flag Composer<span class="full">&nbsp;— countries that never existed</span>
   </div>
 
   <button class="icon-btn" id="fav-open" type="button" aria-label="Open favourites" title="Favourites">
@@ -545,12 +567,14 @@
       <div class="colors" id="colors" role="group" aria-labelledby="colors-label"></div>
     </div>
 
+    <div class="control control-ratio">
+      <div class="control-head"><label id="ratio-label">Ratio</label></div>
+      <div class="segmented" id="ratio" role="group" aria-labelledby="ratio-label"></div>
+    </div>
+
     <div class="control control-complexity">
-      <div class="control-head"><label for="complexity">Complexity</label></div>
-      <div class="range-wrap">
-        <input id="complexity" type="range" min="0" max="100" value="40" aria-label="Complexity">
-        <output id="complexity-out" for="complexity">Balanced</output>
-      </div>
+      <div class="control-head"><label id="complexity-label">Detail</label></div>
+      <div class="segmented" id="complexity" role="group" aria-labelledby="complexity-label"></div>
     </div>
   </div>
 
@@ -669,13 +693,13 @@
 
   /* ================================================================ layouts */
   const LAYOUTS = [
-    { id: "h2", name: "Horizontal · 2", stripes: "h", count: 2, weight: 12 },
-    { id: "h3", name: "Horizontal · 3", stripes: "h", count: 3, weight: 14 },
-    { id: "h4", name: "Horizontal · 4", stripes: "h", count: 4, weight: 7 },
-    { id: "h5", name: "Horizontal · 5", stripes: "h", count: 5, weight: 5 },
-    { id: "v2", name: "Vertical · 2", stripes: "v", count: 2, weight: 9 },
-    { id: "v3", name: "Vertical · 3", stripes: "v", count: 3, weight: 12 },
-    { id: "v4", name: "Vertical · 4", stripes: "v", count: 4, weight: 6 },
+    { id: "h2", name: "Horizontal (2)", stripes: "h", count: 2, weight: 12 },
+    { id: "h3", name: "Horizontal (3)", stripes: "h", count: 3, weight: 14 },
+    { id: "h4", name: "Horizontal (4)", stripes: "h", count: 4, weight: 7 },
+    { id: "h5", name: "Horizontal (5)", stripes: "h", count: 5, weight: 5 },
+    { id: "v2", name: "Vertical (2)", stripes: "v", count: 2, weight: 9 },
+    { id: "v3", name: "Vertical (3)", stripes: "v", count: 3, weight: 12 },
+    { id: "v4", name: "Vertical (4)", stripes: "v", count: 4, weight: 6 },
     { id: "diagonal", name: "Diagonal split", weight: 8 },
     { id: "diagonal-stripes", name: "Diagonal stripes", weight: 6 },
     { id: "nordic", name: "Nordic cross", weight: 10 },
@@ -733,7 +757,17 @@
 
   /* ================================================================ geometry */
   const W = 900;
-  const H = 600;
+  let H = 600; // set per flag from its aspect ratio
+
+  const RATIOS = [
+    { id: "3:2", w: 3, h: 2 },
+    { id: "1:1", w: 1, h: 1 },
+    { id: "2:3", w: 2, h: 3 },
+    { id: "1:2", w: 1, h: 2 }
+  ];
+
+  const ratioFor = (id) => RATIOS.find((r) => r.id === id) || RATIOS[0];
+  const ratioValue = (id) => { const r = ratioFor(id); return r.w / r.h; };
   const rect = (x, y, w, h, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
   const poly = (points, fill) => `<polygon points="${points.map((p) => p.join(",")).join(" ")}" fill="${fill}"/>`;
 
@@ -744,6 +778,8 @@
     4: [[1, 1, 1, 1], [2, 1, 1, 2], [1, 2, 2, 1]],
     5: [[1, 1, 1, 1, 1], [2, 1, 1, 1, 2], [1, 1, 2, 1, 1]]
   };
+
+  const MIN = () => Math.min(W, H);
 
   function stripes(layout, colors) {
     const ratios = pick(STRIPE_RATIOS[layout.count] || [[1, 1, 1, 1, 1]]);
@@ -850,19 +886,23 @@
 
   /* Where the symbol sits, per layout. */
   function symbolAnchor(layoutId) {
+    const size = MIN() * 0.35;
+    const y = H / 2;
     switch (layoutId) {
-      case "canton": return { x: 170, y: 150, size: 190 };
-      case "hoist": return { x: 590, y: 300, size: 230 };
-      case "nordic": return { x: 610, y: 300, size: 220 };
-      case "chevron": return { x: 610, y: 300, size: 210 };
-      case "saltire": return { x: 450, y: 300, size: 200 };
-      default: return { x: 450, y: 300, size: 210 };
+      case "canton": return { x: W * 0.18, y: H * 0.23, size: size * 0.72 };
+      case "hoist": return { x: W * 0.66, y, size: size * 1.05 };
+      case "nordic": return { x: W * 0.68, y, size: size * 1.0 };
+      case "chevron": return { x: W * 0.68, y, size: size * 0.98 };
+      case "saltire": return { x: W / 2, y, size: size * 0.93 };
+      default: return { x: W / 2, y, size };
     }
   }
 
   /* ================================================================ flag body */
   function buildFlag(config) {
     const { layout, colors, symbol, complexity } = config;
+    const ratio = ratioFor(config.ratio);
+    H = Math.round((W * ratio.h) / ratio.w);
     const [c1, c2, c3, c4] = colors;
     const detail = clamp(complexity, 0, 100);
     let shapes = [];
@@ -887,8 +927,8 @@
         break;
       }
       case "nordic": {
-        const bar = 96;
-        const x = 300;
+        const bar = Math.round(MIN() * 0.16);
+        const x = W * 0.34;
         shapes = [rect(0, 0, W, H, c1), rect(x - bar / 2, 0, bar, H, c2), rect(0, H / 2 - bar / 2, W, bar, c2)];
         if (detail > 45) {
           const inner = bar * 0.42;
@@ -897,7 +937,7 @@
         break;
       }
       case "cross": {
-        const bar = 104;
+        const bar = Math.round(MIN() * 0.17);
         shapes = [rect(0, 0, W, H, c1), rect(W / 2 - bar / 2, 0, bar, H, c2), rect(0, H / 2 - bar / 2, W, bar, c2)];
         if (detail > 50) {
           const inner = bar * 0.36;
@@ -919,20 +959,20 @@
         if (detail > 60) shapes.push(poly([[0, 0], [W * 0.22, H / 2], [0, H]], c3));
         break;
       case "circle":
-        shapes = [rect(0, 0, W, H, c1), `<circle cx="${W / 2}" cy="${H / 2}" r="${H * 0.3}" fill="${c2}"/>`];
-        if (detail > 50) shapes.push(`<circle cx="${W / 2}" cy="${H / 2}" r="${H * 0.3}" fill="none" stroke="${c3}" stroke-width="${H * 0.045}"/>`);
+        shapes = [rect(0, 0, W, H, c1), `<circle cx="${W / 2}" cy="${H / 2}" r="${MIN() * 0.3}" fill="${c2}"/>`];
+        if (detail > 50) shapes.push(`<circle cx="${W / 2}" cy="${H / 2}" r="${MIN() * 0.3}" fill="none" stroke="${c3}" stroke-width="${MIN() * 0.045}"/>`);
         break;
       case "bicolor": {
         shapes = [rect(0, 0, W, H / 2, c1), rect(0, H / 2, W, H / 2, c2)];
-        if (detail > 55) shapes.push(rect(0, H / 2 - 10, W, 20, c3));
+        if (detail > 55) shapes.push(rect(0, H / 2 - MIN() * 0.017, W, MIN() * 0.034, c3));
         // A disc behind the emblem keeps it readable across the divide.
         const disc = colors.indexOf(c3) !== -1 ? c3 : (colors.find((c) => luminance(c) > 0.6) || c3);
-        shapes.push(`<circle cx="${W / 2}" cy="${H / 2}" r="${H * 0.21}" fill="${disc === c1 ? c2 : disc}"/>`);
-        if (detail > 40) shapes.push(`<circle cx="${W / 2}" cy="${H / 2}" r="${H * 0.21}" fill="none" stroke="${c4 || c1}" stroke-width="${H * 0.012}"/>`);
+        shapes.push(`<circle cx="${W / 2}" cy="${H / 2}" r="${MIN() * 0.21}" fill="${disc === c1 ? c2 : disc}"/>`);
+        if (detail > 40) shapes.push(`<circle cx="${W / 2}" cy="${H / 2}" r="${MIN() * 0.21}" fill="none" stroke="${c4 || c1}" stroke-width="${MIN() * 0.012}"/>`);
         break;
       }
       case "saltire": {
-        const bar = 92;
+        const bar = Math.round(MIN() * 0.153);
         shapes = [rect(0, 0, W, H, c1),
           `<path d="M ${-H} 0 L ${-H + bar} 0 L ${W} ${H} L ${W - bar} ${H} Z" fill="${c2}"/>`,
           `<path d="M ${W + H} 0 L ${W + H - bar} 0 L 0 ${H} L ${bar} ${H} Z" fill="${c2}"/>`];
@@ -947,6 +987,17 @@
     }
 
     let markup = shapes.join("");
+
+    // A fimbriated edge at the highest detail level - but only where the field is flat enough
+    // that a border reads as a border and not as a picture frame.
+    const flatField = ["diagonal", "saltire", "chevron", "hoist", "circle", "bicolor", "cross", "nordic"];
+    if (detail > 90 && flatField.indexOf(layout) !== -1) {
+      const metal = colors.slice().sort((a, b) => luminance(b) - luminance(a))[0];
+      if (contrast(metal, c1) >= 2.2) {
+        const inset = Math.round(MIN() * 0.027);
+        markup += '<rect x="' + inset + '" y="' + inset + '" width="' + (W - inset * 2) + '" height="' + (H - inset * 2) + '" fill="none" stroke="' + metal + '" stroke-width="' + Math.round(MIN() * 0.022) + '"/>';
+      }
+    }
 
     if (symbol && symbol !== "none") {
       const anchor = symbolAnchor(layout);
@@ -1022,7 +1073,8 @@
     const layout = locks.layout && current ? current.layout : weightedPick(LAYOUTS.map((l) => [l.id, l.weight || 6]));
     const palette = locks.colors && current ? current.palette : pick(PALETTES).id;
     const symbol = locks.symbol && current ? current.symbol : weightedPick(SYMBOLS.map((s) => [s.id, s.weight]));
-    const complexity = current ? clamp(current.complexity + between(-18, 18), 8, 100) : between(25, 85);
+    // Snap to a level so the control never disagrees with the drawing.
+    const complexity = pick([10, 10, 48, 48, 72, 100]);
 
     const spec = LAYOUTS.find((l) => l.id === layout);
     const needed = spec && spec.count ? Math.min(4, spec.count) : (chance(0.5) ? 3 : 4);
@@ -1032,6 +1084,7 @@
       layout,
       palette,
       symbol,
+      ratio: current && current.ratio ? current.ratio : pick(["3:2", "3:2", "3:2", "3:2", "1:1", "2:3", "1:2"]),
       complexity: Math.round(complexity),
       colors,
       name: makeName(),
@@ -1040,8 +1093,8 @@
   }
 
   /* ================================================================ state */
-  const STORE_KEY = "flagforge.v1";
-  const FAV_KEY = "flagforge.favourites.v1";
+  const STORE_KEY = "flagcomposer.v1";
+  const FAV_KEY = "flagcomposer.favourites.v1";
   const HISTORY_LIMIT = 30;
 
   const state = {
@@ -1061,7 +1114,7 @@
     palettes: document.getElementById("palettes"),
     colors: document.getElementById("colors"),
     complexity: document.getElementById("complexity"),
-    complexityOut: document.getElementById("complexity-out"),
+    ratio: document.getElementById("ratio"),
     generate: document.getElementById("generate"),
     prev: document.getElementById("prev"),
     next: document.getElementById("next"),
@@ -1100,15 +1153,22 @@
   }
 
   /* The flag is sized from the room the stage actually has, so the panel never covers it. */
+  /* Measured from the stage's real content box, so the flag never overlaps the controls. */
   function fitFlag() {
     const stage = document.querySelector(".stage");
     const country = document.querySelector(".country");
     if (!stage) return;
-    const padding = 22;
-    const room = stage.clientHeight - (country ? country.offsetHeight : 0) - padding;
-    const byHeight = Math.max(240, room) * 1.5;
-    const width = Math.min(920, stage.clientWidth - 4, byHeight);
-    els.card.style.setProperty("--flag-w", Math.round(width) + "px");
+
+    const style = getComputedStyle(stage);
+    const availWidth = stage.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const availHeight = stage.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
+      - (country ? country.offsetHeight : 0) - 16;
+
+    const ratio = ratioValue(state.config.ratio);
+    const width = Math.max(150, Math.round(Math.min(920, availWidth, availHeight * ratio)));
+    els.card.style.setProperty("--flag-ratio", ratioFor(state.config.ratio).w + " / " + ratioFor(state.config.ratio).h);
+    els.card.style.width = width + "px";
+    els.card.style.height = Math.round(width / ratio) + "px";
   }
 
   /* ================================================================ rendering */
@@ -1120,12 +1180,12 @@
     els.card.classList.add("is-new");
 
     els.name.textContent = state.config.name;
-    els.meta.textContent = styleLabel(state.config.style) + " · 3:2 · " + LAYOUTS.find((l) => l.id === state.config.layout).name;
+    els.meta.textContent = styleLabel(state.config.style) + " · " + state.config.ratio + " · " + LAYOUTS.find((l) => l.id === state.config.layout).name;
 
     els.layout.value = state.config.layout;
     els.symbol.value = state.config.symbol;
-    els.complexity.value = String(state.config.complexity);
-    els.complexityOut.textContent = complexityLabel(state.config.complexity);
+    paintComplexity();
+    paintRatio();
 
     paintPalettes();
     paintColors();
@@ -1134,11 +1194,32 @@
     fitFlag();
   }
 
-  function complexityLabel(value) {
-    if (value < 25) return "Plain";
-    if (value < 50) return "Balanced";
-    if (value < 75) return "Rich";
-    return "Detailed";
+  /* Four levels, each mapped to a real change in the drawing. */
+  const DETAIL_LEVELS = [
+    { value: 10, label: "Plain" },
+    { value: 48, label: "Balanced" },
+    { value: 72, label: "Rich" },
+    { value: 100, label: "Max" }
+  ];
+
+  function levelFor(value) {
+    if (value < 30) return 0;
+    if (value < 60) return 1;
+    if (value < 86) return 2;
+    return 3;
+  }
+
+  function paintRatio() {
+    els.ratio.innerHTML = RATIOS.map((ratio) =>
+      '<button type="button" data-ratio="' + ratio.id + '" aria-pressed="' + (ratio.id === state.config.ratio ? "true" : "false") + '">' + ratio.id + "</button>"
+    ).join("");
+  }
+
+  function paintComplexity() {
+    const active = levelFor(state.config.complexity);
+    els.complexity.innerHTML = DETAIL_LEVELS.map((level, index) =>
+      '<button type="button" data-level="' + index + '" aria-pressed="' + (index === active ? "true" : "false") + '">' + level.label + "</button>"
+    ).join("");
   }
 
   function paintPalettes() {
@@ -1195,6 +1276,18 @@
     } catch (error) { /* private mode */ }
   }
 
+  /* The app was called Flag Forge first: carry its saved state over once. */
+  function migrateLegacyKeys() {
+    [["flagcomposer.v1", "flagforge.v1"], ["flagcomposer.favourites.v1", "flagforge.favourites.v1"]]
+      .forEach(([current, legacy]) => {
+        if (localStorage.getItem(current)) return;
+        const old = localStorage.getItem(legacy);
+        if (!old) return;
+        localStorage.setItem(current, old);
+        localStorage.removeItem(legacy);
+      });
+  }
+
   function load() {
     try {
       const raw = localStorage.getItem(STORE_KEY);
@@ -1213,11 +1306,13 @@
       && Array.isArray(config.colors) && config.colors.length >= 2
       && config.colors.every((c) => /^#[0-9a-f]{6}$/i.test(c))
       && LAYOUTS.some((l) => l.id === config.layout)
-      && SYMBOLS.some((s) => s.id === config.symbol);
+      && SYMBOLS.some((s) => s.id === config.symbol)
+      && (!config.ratio || RATIOS.some((r) => r.id === config.ratio));
   }
 
   function loadFavourites() {
     try {
+      migrateLegacyKeys();
       const raw = localStorage.getItem(FAV_KEY);
       const parsed = raw ? JSON.parse(raw) : [];
       state.favourites = Array.isArray(parsed) ? parsed.filter(validConfig) : [];
@@ -1232,7 +1327,7 @@
     } catch (error) { /* ignore */ }
   }
 
-  const configKey = (config) => [config.layout, config.symbol, config.palette, config.colors.join(""), config.name].join("|");
+  const configKey = (config) => [config.layout, config.symbol, config.palette, config.colors.join(""), config.name, config.ratio].join("|");
   const isFavourite = (config) => !!config && state.favourites.some((f) => configKey(f) === configKey(config));
 
   function toggleFavourite() {
@@ -1252,7 +1347,7 @@
   function encodeConfig(config) {
     const packed = {
       l: config.layout, s: config.symbol, p: config.palette, c: config.colors,
-      x: config.complexity, n: config.name, t: config.style
+      x: config.complexity, n: config.name, t: config.style, r: config.ratio
     };
     return btoa(unescape(encodeURIComponent(JSON.stringify(packed)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   }
@@ -1264,7 +1359,8 @@
       const packed = JSON.parse(json);
       const config = {
         layout: packed.l, symbol: packed.s, palette: packed.p, colors: packed.c,
-        complexity: packed.x, name: packed.n, style: packed.t || "republic"
+        complexity: packed.x, name: packed.n, style: packed.t || "republic",
+        ratio: packed.r || "3:2"
       };
       return validConfig(config) ? config : null;
     } catch (error) {
@@ -1300,7 +1396,7 @@
 
   function flagFileName(extension) {
     const slug = state.config.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-    return "flagforge-" + (slug || "flag") + "." + extension;
+    return "flag-composer-" + (slug || "flag") + "." + extension;
   }
 
   function downloadSvg() {
@@ -1329,7 +1425,9 @@
   }
 
   function downloadPng() {
-    renderPng(2400)
+    const longest = 2400;
+    const ratio = ratioValue(state.config.ratio);
+    renderPng(Math.round(longest * Math.min(1, ratio)))
       .then((blob) => {
         downloadBlob(blob, flagFileName("png"));
         showToast("PNG downloaded");
@@ -1351,13 +1449,34 @@
       .catch(() => { /* the tap will retry */ });
   }
 
+  /* "Kingdom of Halheim", "Isle of Veloria" - the way a country names itself. */
+  const STYLE_OF = {
+    republic: "Republic",
+    kingdom: "Kingdom",
+    federation: "Federation",
+    state: "State",
+    isles: "Isle",
+    union: "Union",
+    dominion: "Dominion"
+  };
+
+  function shareTitle() {
+    const lead = STYLE_OF[state.config.style] || "Republic";
+    return lead + " of " + state.config.name;
+  }
+
+  function shareText() {
+    const gap = String.fromCharCode(10) + String.fromCharCode(10);
+    return shareTitle() + gap + shareLink();
+  }
+
   function shareFlag() {
-    const text = state.config.name + " — " + shareLink();
+    const text = shareText();
     const key = configKey(state.config);
 
     const shareLinkOnly = () => {
       if (navigator.share) {
-        navigator.share({ title: "Flag Forge", text, url: shareLink() }).catch((error) => {
+        navigator.share({ title: "Flag Composer", text, url: shareLink() }).catch((error) => {
           if (error && error.name === "AbortError") return;
           copyLink();
         });
@@ -1376,7 +1495,7 @@
       shareLinkOnly();
       return;
     }
-    navigator.share({ files: [file], title: "Flag Forge", text }).catch((error) => {
+    navigator.share({ files: [file], title: "Flag Composer", text }).catch((error) => {
       if (error && error.name === "AbortError") return;
       shareLinkOnly();
     });
@@ -1516,9 +1635,17 @@
 
   els.layout.addEventListener("change", (event) => applyLayout(event.target.value));
   els.symbol.addEventListener("change", (event) => applySymbol(event.target.value));
-  els.complexity.addEventListener("input", (event) => {
-    els.complexityOut.textContent = complexityLabel(Number(event.target.value));
-    applyComplexity(event.target.value);
+  els.ratio.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-ratio]");
+    if (!button) return;
+    state.config.ratio = button.dataset.ratio;
+    commitEdit();
+  });
+
+  els.complexity.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-level]");
+    if (!button) return;
+    applyComplexity(DETAIL_LEVELS[Number(button.dataset.level)].value);
   });
 
   els.palettes.addEventListener("click", (event) => {
