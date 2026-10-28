@@ -1791,14 +1791,17 @@
   let colorsCurrent = [];
 
   function pickSymbolColor(colors) {
-    // Readable on the surface under it, and never the same colour as that surface.
+    // Contrast against the surface the emblem actually covers, with a nudge towards reading
+    // on the neighbouring surface too. Never the same colour as either.
     const behinds = emblemOn.length ? emblemOn : [colors[0]];
-    const score = (colour) => Math.min(...behinds.map((behind) => contrast(colour, behind)));
-    const candidates = colors
-      .filter((colour) => behinds.indexOf(colour) === -1)
+    const primary = behinds[0];
+    const others = behinds.slice(1);
+    const score = (colour) => contrast(colour, primary)
+      + others.reduce((sum, behind) => sum + Math.min(contrast(colour, behind), 4), 0);
+    const candidates = colors.filter((colour) => behinds.indexOf(colour) === -1)
       .sort((a, b) => score(b) - score(a));
-    if (candidates.length && score(candidates[0]) >= 2.6) return candidates[0];
-    return luminance(behinds[0]) > 0.5 ? "#14130f" : "#f7f4ea";
+    if (candidates.length) return candidates[0];
+    return luminance(primary) > 0.5 ? "#14130f" : "#f7f4ea";
   }
 
   function paletteFor(id) {
