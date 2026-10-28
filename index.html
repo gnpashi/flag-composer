@@ -156,6 +156,29 @@
     letter-spacing: -0.03em;
   }
 
+  .country-name:focus { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+
+  .country-style {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    padding: 2px 18px 2px 6px;
+    font-size: 11.5px;
+    font-weight: 750;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    text-align: center;
+    text-align-last: center;
+    cursor: pointer;
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position: right 6px center, right 2px center;
+    background-size: 4px 4px, 4px 4px;
+    background-repeat: no-repeat;
+  }
+
+  .country-style:focus { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
   .country-meta {
     margin: 0;
     font-size: 12.5px;
@@ -217,7 +240,7 @@
     align-items: center;
     gap: 5px;
   }
-  .band-value { font-size: 10.5px; font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
+  .band-value { font-size: 10.5px; font-weight: 700; color: var(--ink-soft); white-space: nowrap; min-width: 26px; text-align: right; }
   .band input {
     flex: 1 1 auto;
     min-width: 40px;
@@ -695,10 +718,10 @@
   <div class="flag-card" id="flag-card" aria-live="polite"></div>
   <div class="country">
     <div class="name-row">
-      <h1 class="country-name" id="country-name">Veloria</h1>
+      <h1 class="country-name" id="country-name" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="Country name" title="Click to rename">Veloria</h1>
       <button class="lock lock-name" id="lock-name" type="button" aria-pressed="false" aria-label="Lock name and title" title="Lock name and title"></button>
     </div>
-    <p class="country-meta" id="country-meta">Republic · 3:2</p>
+    <select class="country-style" id="country-style" aria-label="Form of government"></select>
   </div>
 </main>
 
@@ -1270,7 +1293,7 @@
       case "tower": {
         // A keep: body, corbelled parapet, three merlons, arched gate, two windows.
         const w = s * 0.19;
-        const body = `<rect x="${cx - w}" y="${cy - s * 0.1}" width="${w * 2}" height="${s * 0.54}" fill="${color}"/>`;
+        const body = `<rect x="${cx - w * 0.86}" y="${cy - s * 0.12}" width="${w * 1.72}" height="${s * 0.48}" fill="${color}"/>`;
         const parapet = `<rect x="${cx - w * 1.2}" y="${cy - s * 0.26}" width="${w * 2.4}" height="${s * 0.17}" fill="${color}"/>`;
         const merlons = [0, 1, 2].map((i) => {
           const gap = (w * 2.4) / 3;
@@ -1824,7 +1847,7 @@
   const els = {
     card: document.getElementById("flag-card"),
     name: document.getElementById("country-name"),
-    meta: document.getElementById("country-meta"),
+    style: document.getElementById("country-style"),
     layout: document.getElementById("layout"),
     symbol: document.getElementById("symbol"),
     palettes: document.getElementById("palettes"),
@@ -1921,7 +1944,7 @@
     els.card.classList.add("is-new");
 
     els.name.textContent = state.config.name;
-    els.meta.textContent = styleLabel(state.config.style) + " · " + state.config.ratio + " · " + LAYOUTS.find((l) => l.id === state.config.layout).name;
+    els.style.value = state.config.style;
 
     els.layout.value = state.config.layout;
     els.symbol.value = state.config.symbol;
@@ -1980,9 +2003,9 @@
       els.bands.innerHTML = currentBands(spec.count).map((value, index) => {
         const colour = state.config.colors[index % state.config.colors.length];
         return '<label class="band" title="Part ' + (index + 1) + '">' +
-          '<input type="range" min="1" max="4" step="1" value="' + value + '" data-band="' + index + '" aria-label="Part ' + (index + 1) + ' size">' +
-          '<span class="band-value">' + value + '</span>' +
           '<span class="band-dot" style="background:' + colour + '"></span>' +
+          '<span class="band-value">' + value + '</span>' +
+          '<input type="range" min="1" max="4" step="1" value="' + value + '" data-band="' + index + '" aria-label="Part ' + (index + 1) + ' size">' +
           '</label>';
       }).join("");
       return;
@@ -1991,14 +2014,17 @@
     // Everything else: its own proportions.
     if (spec && spec.adjust && spec.adjust.length) {
       els.bandsControl.classList.remove("is-off");
-      els.bandsLabel.textContent = "Proportions";
+      // With a single control there is room to say what it does.
+      els.bandsLabel.textContent = spec.adjust.length === 1
+        ? "Proportions · " + spec.adjust[0].name.toLowerCase()
+        : "Proportions";
       els.bands.innerHTML = spec.adjust.map((item, index) => {
         const value = adjustFor(spec, index);
         const colour = state.config.colors[index % state.config.colors.length];
         return '<label class="band" title="' + item.name + '">' +
-          '<input type="range" min="5" max="95" step="1" value="' + value + '" data-adjust="' + index + '" aria-label="' + item.name + '">' +
-          '<span class="band-value">' + item.name + ' ' + value + '%</span>' +
           '<span class="band-dot" style="background:' + colour + '"></span>' +
+          '<span class="band-value">' + value + '%</span>' +
+          '<input type="range" min="5" max="95" step="1" value="' + value + '" data-adjust="' + index + '" aria-label="' + item.name + '">' +
           '</label>';
       }).join("");
       return;
@@ -2009,9 +2035,9 @@
     els.bandsLabel.textContent = "Part sizes";
     els.bands.innerHTML = [0, 1, 2].map((index) =>
       '<label class="band">' +
-      '<input type="range" min="1" max="4" step="1" value="1" disabled aria-label="Not adjustable">' +
-      '<span class="band-value">–</span>' +
       '<span class="band-dot" style="background:' + state.config.colors[index % state.config.colors.length] + '"></span>' +
+      '<span class="band-value">–</span>' +
+      '<input type="range" min="1" max="4" step="1" value="1" disabled aria-label="Not adjustable">' +
       '</label>'
     ).join("");
   }
@@ -2661,6 +2687,52 @@
     if (!input) return;
     applyColor(Number(input.dataset.color), input.value);
     event.target.closest(".color-slot").style.background = input.value;
+  });
+
+  els.style.innerHTML = NAME_STYLE.map((style) => `<option value="${style.id}">${style.label}</option>`).join("");
+  els.style.addEventListener("change", () => {
+    state.config.style = els.style.value;
+    paint();
+    save();
+  });
+
+  /* Rename: type straight into the headline. */
+  function commitName() {
+    const raw = (els.name.textContent || "").replace(/s+/g, " ").trim().slice(0, 34);
+    if (!raw) {
+      els.name.textContent = state.config.name;
+      return;
+    }
+    state.config.name = raw;
+    els.name.textContent = raw;
+    save();
+  }
+
+  els.name.addEventListener("focus", () => {
+    const range = document.createRange();
+    range.selectNodeContents(els.name);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  });
+
+  els.name.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      els.name.blur();
+    }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      els.name.textContent = state.config.name;
+      els.name.blur();
+    }
+  });
+
+  els.name.addEventListener("blur", commitName);
+  els.name.addEventListener("paste", (event) => {
+    event.preventDefault();
+    const text = (event.clipboardData || window.clipboardData).getData("text");
+    document.execCommand("insertText", false, text.replace(/s+/g, " "));
   });
 
   els.lockLayout.addEventListener("click", () => toggleLock("layout"));
