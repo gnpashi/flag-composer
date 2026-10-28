@@ -2164,8 +2164,8 @@
     const sizeIcon = '<svg class="band-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5"></path><path d="M20 15v5h-5"></path><path d="M4 4l6 6"></path><path d="M20 20l-6-6"></path></svg>';
     const rows = [
       ["scale", "Size", scale, 40, 220, sizeIcon],
-      ["x", "Across", shiftX, -45, 45, '<span class="band-axis">X</span>'],
-      ["y", "Down", shiftY, -45, 45, '<span class="band-axis">Y</span>']
+      ["x", "Across", shiftX, -150, 150, '<span class="band-axis">X</span>'],
+      ["y", "Down", shiftY, -150, 150, '<span class="band-axis">Y</span>']
     ];
     els.emblemSliders.innerHTML = rows.map(([key, label, value, min, max, mark]) =>
       '<label class="band" title="Emblem ' + label.toLowerCase() + '">' +
@@ -2825,8 +2825,8 @@
     const dxPercent = ((event.clientX - emblemDrag.startX) / box.width) * 100;
     const dyPercent = ((event.clientY - emblemDrag.startY) / box.height) * 100;
     state.config.symbolShift = [
-      Math.max(-45, Math.min(45, Math.round(emblemDrag.shift[0] + dxPercent))),
-      Math.max(-45, Math.min(45, Math.round(emblemDrag.shift[1] + dyPercent)))
+      Math.max(-150, Math.min(150, Math.round(emblemDrag.shift[0] + dxPercent))),
+      Math.max(-150, Math.min(150, Math.round(emblemDrag.shift[1] + dyPercent)))
     ];
     paintFlagOnly();
     drawEmblemGrab();
