@@ -1,0 +1,42 @@
+# Flag Forge
+
+Procedural flags for countries that never existed. One `index.html`, no dependencies, no
+build step, no network calls.
+
+## What it does
+
+- **17 layouts**: horizontal and vertical stripe sets, diagonal split and diagonal stripes,
+  Nordic and centred crosses, canton, chevron, hoist triangle, central disc, bicolor with
+  emblem, saltire.
+- **15 emblems** drawn as SVG: star, star cluster, sun, crescent, disc, diamond, mountain,
+  tree, crown, waves, flower, lightning, abstract mark, compass, none.
+- **18 curated palettes** built the way real flags are: one field, one metal, distinct
+  accents. Adjacent regions are checked for contrast, emblems are coloured against whatever
+  is actually behind them, and a flag never repeats a colour.
+- **Locks** for layout, colours and symbol: unlocked properties regenerate around them.
+- **History** of the last 30 flags with previous/next, and a favourites gallery stored in
+  `localStorage` that restores every setting.
+- **Exports**: high-resolution PNG (2400×1600, rendered from the same SVG through canvas),
+  SVG, share link, and native sharing with the PNG attached where the browser supports it.
+- Country names are generated from syllables and travel with the flag, so a shared or
+  restored flag keeps its name.
+
+## Keyboard
+
+- `Space` — new flag (ignored while a form control has focus)
+- `←` `→` — walk the history
+- `Esc` — close the gallery
+
+## Share links
+
+The whole configuration is packed into the URL hash:
+
+```
+#flag=<base64url of {layout, symbol, palette, colors, complexity, name, style}>
+```
+
+Opening the link rebuilds the exact same flag, emblem placement and name.
+
+## Deploy
+
+Upload `index.html` to Netlify Drop. That is the entire project.

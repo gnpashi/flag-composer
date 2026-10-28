@@ -1,0 +1,1629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flag Forge — procedural flags for countries that never existed</title>
+<meta name="description" content="Generate believable flags for fictional countries. Layouts, symbols and palettes built from real vexillology rules.">
+<meta name="theme-color" content="#f4f1ea">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Flag Forge">
+<meta property="og:description" content="Procedural flags for countries that never existed.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f4f1ea'/%3E%3Crect x='6' y='8' width='20' height='16' rx='2' fill='%231f3a5f'/%3E%3Cpath d='M6 16h20' stroke='%23f4f1ea' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23d9a521'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --paper: #f4f1ea;
+    --paper-2: #ece7dc;
+    --card: #fffdf8;
+    --ink: #1d1c1a;
+    --ink-soft: #6d6659;
+    --line: rgba(29, 28, 26, 0.12);
+    --accent: #1f3a5f;
+    --accent-ink: #ffffff;
+    --gold: #b8862b;
+    --radius: 16px;
+    --shadow: 0 30px 60px -40px rgba(29, 28, 26, 0.55);
+    --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { min-height: 100%; }
+
+  body {
+    margin: 0;
+    overflow-x: hidden;
+    background:
+      radial-gradient(1200px 600px at 12% -10%, #fffaf0 0%, rgba(255, 250, 240, 0) 60%),
+      radial-gradient(900px 500px at 110% 110%, #e8dfcd 0%, rgba(232, 223, 205, 0) 55%),
+      var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+  }
+
+  button, select, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+
+  .sr {
+    position: absolute;
+    width: 1px; height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* ---------------------------------------------------------------- header */
+  .top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px clamp(14px, 4vw, 32px);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-right: auto;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    font-size: 17px;
+  }
+
+  .brand svg { width: 22px; height: 22px; }
+
+  .icon-btn, .pill-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 38px;
+    border-radius: 11px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    transition: transform 120ms var(--ease), background 160ms ease, border-color 160ms ease, opacity 160ms ease;
+  }
+
+  .icon-btn { width: 38px; padding: 0; }
+  .pill-btn { padding: 0 13px; font-size: 13.5px; font-weight: 600; }
+
+  .icon-btn:hover, .pill-btn:hover { border-color: rgba(29, 28, 26, 0.26); }
+  .icon-btn:active, .pill-btn:active { transform: translateY(1px); }
+  .icon-btn svg, .pill-btn svg { width: 17px; height: 17px; }
+  .icon-btn:disabled, .pill-btn:disabled { opacity: 0.35; cursor: default; }
+
+  /* ---------------------------------------------------------------- stage */
+  .stage {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 6px clamp(14px, 4vw, 32px) 10px;
+  }
+
+  /* The flag takes the height the stage actually has, and the 3:2 shape gives the width. */
+  .flag-card {
+    width: var(--flag-w, min(920px, 100%));
+    max-width: 100%;
+    aspect-ratio: 3 / 2;
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--card);
+    box-shadow: var(--shadow), 0 0 0 1px rgba(29, 28, 26, 0.08);
+    position: relative;
+  }
+
+  .flag-card svg { display: block; width: 100%; height: 100%; }
+
+  .flag-card.is-new { animation: flagIn 380ms var(--ease); }
+
+  @keyframes flagIn {
+    from { opacity: 0.35; transform: translateY(8px) scale(0.985); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .country {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    text-align: center;
+  }
+
+  .country-name {
+    margin: 0;
+    font-size: clamp(24px, 4.4vw, 36px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+
+  .country-meta {
+    margin: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  /* ---------------------------------------------------------------- controls */
+  .panel {
+    border-top: 1px solid var(--line);
+    background: color-mix(in srgb, var(--paper) 86%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    padding: 14px clamp(14px, 4vw, 32px) calc(14px + env(safe-area-inset-bottom, 0px));
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2.1fr);
+    grid-template-areas:
+      "layout symbol palette"
+      "colours complexity complexity";
+    gap: 12px;
+    max-width: 1040px;
+    margin: 0 auto 12px;
+  }
+
+  .control-layout { grid-area: layout; }
+  .control-symbol { grid-area: symbol; }
+  .control-palette { grid-area: palette; }
+  .control-colours { grid-area: colours; }
+  .control-complexity { grid-area: complexity; }
+
+  .control { min-width: 0; }
+
+  .control-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  .control-head label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  .lock {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    margin-left: auto;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink-soft);
+    transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+  }
+
+  .lock svg { width: 14px; height: 14px; }
+  .lock:hover { background: var(--paper-2); }
+
+  .lock[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: transparent;
+    color: var(--accent-ink);
+  }
+
+  select {
+    width: 100%;
+    height: 40px;
+    padding: 0 34px 0 12px;
+    border-radius: 11px;
+    border: 1px solid var(--line);
+    background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d1c1a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center / 15px;
+    appearance: none;
+    -webkit-appearance: none;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+  }
+
+  .palette-row {
+    display: flex;
+    gap: 7px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .palette-row::-webkit-scrollbar { display: none; }
+
+  .palette-chip {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 9px 5px 6px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .palette-chip[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+
+  .palette-dots { display: flex; }
+  .palette-dots i {
+    display: block;
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    margin-right: -2px;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+  }
+
+  .colors { display: flex; gap: 8px; }
+
+  .color-slot {
+    position: relative;
+    flex: 1;
+    aspect-ratio: 1.6 / 1;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  .color-slot input {
+    position: absolute;
+    inset: -20%;
+    width: 140%;
+    height: 140%;
+    border: 0;
+    padding: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  .range-wrap { display: flex; align-items: center; gap: 10px; }
+  @media (max-width: 430px) { .range-wrap output { display: none; } }
+
+  .range-wrap output { font-size: 12px; font-weight: 700; color: var(--ink-soft); min-width: 62px; text-align: right; }
+
+  input[type="range"] {
+    flex: 1;
+    height: 40px;
+    accent-color: var(--accent);
+    background: transparent;
+  }
+
+  /* ---------------------------------------------------------------- actions */
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 1040px;
+    margin: 0 auto;
+  }
+
+  .nav-group { display: flex; gap: 6px; }
+
+  .primary {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    height: 50px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    box-shadow: 0 18px 30px -20px rgba(31, 58, 95, 0.9);
+    transition: transform 130ms var(--ease), background 160ms ease;
+  }
+
+  .primary:hover { transform: translateY(-1px); }
+  .primary:active { transform: translateY(1px) scale(0.995); }
+  .primary svg { width: 18px; height: 18px; }
+
+  .fav[aria-pressed="true"] { background: #f7e5e2; border-color: #d8705e; color: #b8351f; }
+
+  /* ---------------------------------------------------------------- badges */
+  .hint {
+    max-width: 1040px;
+    margin: 8px auto 0;
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    text-align: center;
+  }
+
+  kbd {
+    display: inline-block;
+    padding: 1px 5px;
+    border-radius: 5px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  /* ---------------------------------------------------------------- modal */
+  .modal {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgba(20, 18, 15, 0.45);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+
+  .modal[hidden] { display: none; }
+
+  .modal-card {
+    width: min(720px, 100%);
+    max-height: min(86dvh, 720px);
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+    border-radius: 20px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    box-shadow: 0 40px 80px -40px rgba(20, 18, 15, 0.7);
+    animation: rise 200ms var(--ease);
+  }
+
+  @keyframes rise { from { opacity: 0; transform: translateY(10px) scale(0.99); } to { opacity: 1; transform: none; } }
+
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .modal-head h2 { margin: 0; font-size: 17px; letter-spacing: -0.02em; }
+
+  .fav-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+    overflow: auto;
+    padding: 2px;
+  }
+
+  .fav-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--card);
+    text-align: left;
+  }
+
+  .fav-item svg { width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: 7px; display: block; }
+  .fav-item span { font-size: 11.5px; font-weight: 700; }
+  .fav-item small { font-size: 10.5px; color: var(--ink-soft); }
+
+  .empty { margin: 0; padding: 26px 8px; text-align: center; font-size: 13px; color: var(--ink-soft); }
+
+  /* ---------------------------------------------------------------- toast */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 96px;
+    transform: translateX(-50%) translateY(8px);
+    z-index: 50;
+    padding: 9px 15px;
+    border-radius: 999px;
+    background: rgba(29, 28, 26, 0.93);
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease, transform 180ms var(--ease);
+  }
+
+  .toast.is-on { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ---------------------------------------------------------------- mobile */
+  /* On a real screen the layout owns the viewport, so the flag can measure honest space. */
+  @media (min-width: 681px) {
+    body { height: 100dvh; overflow: hidden; }
+    .stage { overflow: hidden; }
+  }
+
+  @media (max-width: 680px) {
+    .top { padding: 10px 12px; }
+    .brand { font-size: 15px; }
+    .brand span.full { display: none; }
+    .stage { padding: 2px 12px 8px; gap: 12px; }
+    .flag-card { border-radius: 12px; }
+    .controls {
+      grid-template-columns: 1fr 1fr;
+      grid-template-areas:
+        "layout symbol"
+        "palette palette"
+        "colours colours"
+        "complexity complexity";
+      gap: 10px;
+    }
+    select { height: 38px; font-size: 13px; }
+    .actions { gap: 6px; }
+    .primary { height: 46px; font-size: 14px; }
+    .hint { display: none; }
+    .toast { bottom: 86px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M5 3v18"></path><path d="M5 4h13l-2.5 4L18 12H5"></path>
+    </svg>
+    Flag Forge<span class="full">&nbsp;— countries that never existed</span>
+  </div>
+
+  <button class="icon-btn" id="fav-open" type="button" aria-label="Open favourites" title="Favourites">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 5.6a5.2 5.2 0 0 0-7.4 0L12 7l-1.4-1.4a5.2 5.2 0 1 0-7.4 7.4L12 21l8.8-8a5.2 5.2 0 0 0 0-7.4Z"></path></svg>
+  </button>
+
+  <button class="pill-btn" id="share-btn" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"></circle><circle cx="6" cy="12" r="2.6"></circle><circle cx="18" cy="19" r="2.6"></circle><path d="m8.3 10.7 7.4-4.4M8.3 13.3l7.4 4.4"></path></svg>
+    <span>Share</span>
+  </button>
+
+  <div class="menu" id="share-menu" hidden role="menu" aria-label="Share and export" style="position:fixed;top:58px;right:14px;z-index:45;width:238px;padding:6px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:0 24px 48px -28px rgba(29,28,26,.5);">
+    <button type="button" role="menuitem" data-act="share" style="display:flex;gap:10px;align-items:center;width:100%;padding:10px;border:0;border-radius:9px;background:transparent;font-size:13.5px;font-weight:600;text-align:left;">Share flag</button>
+    <button type="button" role="menuitem" data-act="png" style="display:flex;gap:10px;align-items:center;width:100%;padding:10px;border:0;border-radius:9px;background:transparent;font-size:13.5px;font-weight:600;text-align:left;">Download PNG (2400×1600)</button>
+    <button type="button" role="menuitem" data-act="svg" style="display:flex;gap:10px;align-items:center;width:100%;padding:10px;border:0;border-radius:9px;background:transparent;font-size:13.5px;font-weight:600;text-align:left;">Download SVG</button>
+    <button type="button" role="menuitem" data-act="link" style="display:flex;gap:10px;align-items:center;width:100%;padding:10px;border:0;border-radius:9px;background:transparent;font-size:13.5px;font-weight:600;text-align:left;">Copy share link</button>
+  </div>
+</header>
+
+<main class="stage">
+  <div class="flag-card" id="flag-card" aria-live="polite"></div>
+  <div class="country">
+    <h1 class="country-name" id="country-name">Veloria</h1>
+    <p class="country-meta" id="country-meta">Republic · 3:2</p>
+  </div>
+</main>
+
+<section class="panel" aria-label="Flag controls">
+  <div class="controls">
+    <div class="control control-layout">
+      <div class="control-head">
+        <label for="layout">Layout</label>
+        <button class="lock" id="lock-layout" type="button" aria-pressed="false" aria-label="Lock layout" title="Lock layout"></button>
+      </div>
+      <select id="layout"></select>
+    </div>
+
+    <div class="control control-symbol">
+      <div class="control-head">
+        <label for="symbol">Symbol</label>
+        <button class="lock" id="lock-symbol" type="button" aria-pressed="false" aria-label="Lock symbol" title="Lock symbol"></button>
+      </div>
+      <select id="symbol"></select>
+    </div>
+
+    <div class="control control-palette">
+      <div class="control-head">
+        <label id="palette-label">Palette</label>
+        <button class="lock" id="lock-colors" type="button" aria-pressed="false" aria-label="Lock colours" title="Lock colours"></button>
+      </div>
+      <div class="palette-row" id="palettes" role="group" aria-labelledby="palette-label"></div>
+    </div>
+
+    <div class="control control-colours">
+      <div class="control-head"><label id="colors-label">Colours</label></div>
+      <div class="colors" id="colors" role="group" aria-labelledby="colors-label"></div>
+    </div>
+
+    <div class="control control-complexity">
+      <div class="control-head"><label for="complexity">Complexity</label></div>
+      <div class="range-wrap">
+        <input id="complexity" type="range" min="0" max="100" value="40" aria-label="Complexity">
+        <output id="complexity-out" for="complexity">Balanced</output>
+      </div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <div class="nav-group">
+      <button class="icon-btn" id="prev" type="button" aria-label="Previous flag" title="Previous">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg>
+      </button>
+      <button class="icon-btn" id="next" type="button" aria-label="Next flag" title="Next">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg>
+      </button>
+    </div>
+
+    <button class="primary" id="generate" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"></path><path d="M4 20 21 3"></path><path d="M21 16v5h-5"></path><path d="M15 15l6 6"></path><path d="M4 4l5 5"></path></svg>
+      Generate Flag
+    </button>
+
+    <button class="icon-btn fav" id="fav" type="button" aria-pressed="false" aria-label="Favourite this flag" title="Favourite">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 5.6a5.2 5.2 0 0 0-7.4 0L12 7l-1.4-1.4a5.2 5.2 0 1 0-7.4 7.4L12 21l8.8-8a5.2 5.2 0 0 0 0-7.4Z"></path></svg>
+    </button>
+  </div>
+
+  <p class="hint">Press <kbd>Space</kbd> for a new flag · <kbd>←</kbd> <kbd>→</kbd> walk the history</p>
+</section>
+
+<div class="modal" id="fav-modal" hidden role="dialog" aria-modal="true" aria-labelledby="fav-title">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="fav-title">Favourites</h2>
+      <button class="icon-btn" id="fav-close" type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
+      </button>
+    </div>
+    <div class="fav-grid" id="fav-grid"></div>
+    <p class="empty" id="fav-empty">No favourites yet. Tap the heart on a flag you like.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ================================================================ randomness */
+  const cryptoObj = window.crypto || window.msCrypto;
+  function random() {
+    if (cryptoObj && cryptoObj.getRandomValues) {
+      const buf = new Uint32Array(1);
+      cryptoObj.getRandomValues(buf);
+      return buf[0] / 4294967296;
+    }
+    return Math.random();
+  }
+  const between = (min, max) => min + random() * (max - min);
+  const pick = (list) => list[Math.floor(random() * list.length)];
+  const chance = (p) => random() < p;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  function weightedPick(entries) {
+    const total = entries.reduce((sum, entry) => sum + entry[1], 0);
+    let ticket = random() * total;
+    for (const [value, weight] of entries) {
+      ticket -= weight;
+      if (ticket <= 0) return value;
+    }
+    return entries[entries.length - 1][0];
+  }
+
+  /* ================================================================ colour helpers */
+  function hexToRgb(hex) {
+    const clean = String(hex).replace("#", "");
+    const value = parseInt(clean, 16);
+    return { r: (value >> 16) & 255, g: (value >> 8) & 255, b: value & 255 };
+  }
+
+  function luminance(hex) {
+    const { r, g, b } = hexToRgb(hex);
+    const f = (channel) => {
+      const v = channel / 255;
+      return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  }
+
+  function contrast(a, b) {
+    const l1 = luminance(a);
+    const l2 = luminance(b);
+    const [hi, lo] = l1 > l2 ? [l1, l2] : [l2, l1];
+    return (hi + 0.05) / (lo + 0.05);
+  }
+
+  /* ================================================================ palettes
+     Curated the way real flags are: two or three strong fields, one metal. */
+  const PALETTES = [
+    { id: "atlantic", name: "Atlantic", colors: ["#0a2e5c", "#f4f1e8", "#c4362f", "#e0b23c"] },
+    { id: "nordic", name: "Nordic", colors: ["#0b4f8a", "#ffffff", "#d22b2b", "#f2c94c"] },
+    { id: "sahel", name: "Sahel", colors: ["#1e6b3a", "#f2e8c9", "#c25b2a", "#14140f"] },
+    { id: "desert", name: "Desert", colors: ["#c89b3c", "#7a3b12", "#f6eedd", "#1f3a2e"] },
+    { id: "monsoon", name: "Monsoon", colors: ["#135a66", "#efe6d2", "#d9542b", "#2c2a26"] },
+    { id: "tundra", name: "Tundra", colors: ["#2e4a62", "#dce6ec", "#8c2f39", "#f3f0e7"] },
+    { id: "savanna", name: "Savanna", colors: ["#6b4a1f", "#e9d9a8", "#a8321e", "#22301f"] },
+    { id: "pacific", name: "Pacific", colors: ["#0f5e73", "#f7f3e8", "#f2a03d", "#17324d"] },
+    { id: "crimson", name: "Crimson Court", colors: ["#6e1023", "#f5e9da", "#d9a62e", "#2a2a33"] },
+    { id: "jade", name: "Jade Empire", colors: ["#0f5132", "#e8f1e4", "#d4af37", "#1b1b1b"] },
+    { id: "lavender", name: "Lavender Republic", colors: ["#4b3f72", "#f2effa", "#c9a227", "#22223b"] },
+    { id: "copper", name: "Copper Coast", colors: ["#8c4a2f", "#f0e3d3", "#2f6f6a", "#1c1b19"] },
+    { id: "midnight", name: "Midnight Union", colors: ["#141b33", "#e9ecf5", "#c0392b", "#e3b23c"] },
+    { id: "polar", name: "Polar", colors: ["#e8eef2", "#2b4c6f", "#c0392b", "#1b1b1b"] },
+    { id: "verdant", name: "Verdant", colors: ["#1d5c3a", "#f4f1de", "#e07a5f", "#3d405b"] },
+    { id: "sunset", name: "Sunset Isles", colors: ["#7a2e3a", "#f7d9a0", "#2e4756", "#f2f2f2"] },
+    { id: "kalahari", name: "Kalahari", colors: ["#a63c1f", "#f3e5c3", "#3f6b4a", "#1e1a16"] },
+    { id: "baltic", name: "Baltic", colors: ["#123f5e", "#f0f4f6", "#8fb339", "#212529"] }
+  ];
+
+  /* ================================================================ layouts */
+  const LAYOUTS = [
+    { id: "h2", name: "Horizontal · 2", stripes: "h", count: 2, weight: 12 },
+    { id: "h3", name: "Horizontal · 3", stripes: "h", count: 3, weight: 14 },
+    { id: "h4", name: "Horizontal · 4", stripes: "h", count: 4, weight: 7 },
+    { id: "h5", name: "Horizontal · 5", stripes: "h", count: 5, weight: 5 },
+    { id: "v2", name: "Vertical · 2", stripes: "v", count: 2, weight: 9 },
+    { id: "v3", name: "Vertical · 3", stripes: "v", count: 3, weight: 12 },
+    { id: "v4", name: "Vertical · 4", stripes: "v", count: 4, weight: 6 },
+    { id: "diagonal", name: "Diagonal split", weight: 8 },
+    { id: "diagonal-stripes", name: "Diagonal stripes", weight: 6 },
+    { id: "nordic", name: "Nordic cross", weight: 10 },
+    { id: "cross", name: "Centered cross", weight: 9 },
+    { id: "canton", name: "Canton", weight: 9 },
+    { id: "chevron", name: "Chevron", weight: 7 },
+    { id: "hoist", name: "Hoist triangle", weight: 8 },
+    { id: "circle", name: "Central disc", weight: 8 },
+    { id: "bicolor", name: "Bicolor + emblem", weight: 8 },
+    { id: "saltire", name: "Saltire", weight: 7 }
+  ];
+
+  /* ================================================================ symbols */
+  const SYMBOLS = [
+    { id: "none", name: "No symbol", weight: 26 },
+    { id: "star", name: "Star", weight: 14 },
+    { id: "stars", name: "Three stars", weight: 7 },
+    { id: "sun", name: "Sun", weight: 8 },
+    { id: "crescent", name: "Crescent", weight: 6 },
+    { id: "disc", name: "Circle", weight: 7 },
+    { id: "diamond", name: "Diamond", weight: 5 },
+    { id: "mountain", name: "Mountain", weight: 5 },
+    { id: "tree", name: "Tree", weight: 4 },
+    { id: "crown", name: "Crown", weight: 4 },
+    { id: "waves", name: "Waves", weight: 5 },
+    { id: "flower", name: "Flower", weight: 4 },
+    { id: "bolt", name: "Lightning", weight: 3 },
+    { id: "abstract", name: "Abstract mark", weight: 4 },
+    { id: "compass", name: "Compass", weight: 4 }
+  ];
+
+  /* ================================================================ names */
+  const NAME_START = ["Vel", "Nuv", "Sol", "Ard", "Vost", "Kael", "Mir", "Tor", "Zel", "Ash", "Bel", "Cor", "Dra", "Ely", "Fen", "Gal", "Hal", "Ith", "Jor", "Kor", "Lun", "Mor", "Nor", "Or", "Pel", "Quel", "Rav", "Sil", "Tal", "Ur", "Val", "Wyn", "Xan", "Yr", "Zor", "Mar", "Ner", "Ost", "Sar", "Thal"];
+  const NAME_MID = ["a", "e", "i", "o", "u", "ar", "en", "il", "or", "un", "is", "eth", "ath", "ov", "ir", "ell", "and", "ur"];
+  const NAME_END = ["ria", "ska", "mar", "lia", "ren", "dor", "vak", "nia", "thia", "grad", "heim", "stan", "ova", "ira", "une", "esh", "ora", "ium", "ica", "land"];
+  const NAME_STYLE = [
+    { id: "republic", label: "Republic", weight: 26 },
+    { id: "kingdom", label: "Kingdom", weight: 18 },
+    { id: "federation", label: "Federation", weight: 14 },
+    { id: "state", label: "State", weight: 10 },
+    { id: "isles", label: "Isles", weight: 10 },
+    { id: "union", label: "Union", weight: 10 },
+    { id: "dominion", label: "Dominion", weight: 8 }
+  ];
+
+  function makeName() {
+    let word = pick(NAME_START) + (chance(0.7) ? pick(NAME_MID) : "") + pick(NAME_END);
+    word = word.charAt(0).toUpperCase() + word.slice(1);
+    if (chance(0.08)) word = "New " + word;
+    if (chance(0.05)) word = "Greater " + word;
+    return word;
+  }
+
+  const styleLabel = (id) => (NAME_STYLE.find((s) => s.id === id) || NAME_STYLE[0]).label;
+
+  /* ================================================================ geometry */
+  const W = 900;
+  const H = 600;
+  const rect = (x, y, w, h, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
+  const poly = (points, fill) => `<polygon points="${points.map((p) => p.join(",")).join(" ")}" fill="${fill}"/>`;
+
+  /* Uneven stripe ratios read as designed rather than as a bar chart. */
+  const STRIPE_RATIOS = {
+    2: [[1, 1], [2, 3], [3, 2]],
+    3: [[1, 1, 1], [1, 2, 1], [2, 1, 2], [1, 1.6, 1]],
+    4: [[1, 1, 1, 1], [2, 1, 1, 2], [1, 2, 2, 1]],
+    5: [[1, 1, 1, 1, 1], [2, 1, 1, 1, 2], [1, 1, 2, 1, 1]]
+  };
+
+  function stripes(layout, colors) {
+    const ratios = pick(STRIPE_RATIOS[layout.count] || [[1, 1, 1, 1, 1]]);
+    const total = ratios.reduce((a, b) => a + b, 0);
+    const shapes = [];
+    let offset = 0;
+    ratios.forEach((ratio, index) => {
+      const size = (layout.stripes === "h" ? H : W) * (ratio / total);
+      if (layout.stripes === "h") shapes.push(rect(0, offset, W, Math.ceil(size), colors[index % colors.length]));
+      else shapes.push(rect(offset, 0, Math.ceil(size), H, colors[index % colors.length]));
+      offset += size;
+    });
+    return shapes;
+  }
+
+  /* ================================================================ symbols drawing */
+  function starPath(cx, cy, radius, points) {
+    const inner = radius * 0.42;
+    let path = "";
+    for (let i = 0; i < points * 2; i += 1) {
+      const r = i % 2 === 0 ? radius : inner;
+      const angle = (Math.PI / points) * i - Math.PI / 2;
+      path += (i === 0 ? "M" : "L") + (cx + r * Math.cos(angle)).toFixed(1) + " " + (cy + r * Math.sin(angle)).toFixed(1);
+    }
+    return path + "Z";
+  }
+
+  function drawSymbol(id, cx, cy, size, color, complexity) {
+    const s = size;
+    switch (id) {
+      case "star":
+        return `<path d="${starPath(cx, cy, s * 0.5, 5)}" fill="${color}"/>`;
+      case "stars": {
+        const count = complexity > 55 ? 5 : 3;
+        let out = "";
+        for (let i = 0; i < count; i += 1) {
+          const angle = (Math.PI * 2 * i) / count - Math.PI / 2;
+          const r = count === 5 ? s * 0.42 : s * 0.38;
+          out += `<path d="${starPath(cx + r * Math.cos(angle), cy + r * Math.sin(angle), s * (count === 5 ? 0.19 : 0.24), 5)}" fill="${color}"/>`;
+        }
+        return out;
+      }
+      case "sun": {
+        const rays = complexity > 55 ? 16 : 12;
+        let out = `<circle cx="${cx}" cy="${cy}" r="${s * 0.24}" fill="${color}"/>`;
+        for (let i = 0; i < rays; i += 1) {
+          const angle = (Math.PI * 2 * i) / rays;
+          const x1 = cx + Math.cos(angle) * s * 0.32;
+          const y1 = cy + Math.sin(angle) * s * 0.32;
+          const x2 = cx + Math.cos(angle) * s * 0.48;
+          const y2 = cy + Math.sin(angle) * s * 0.48;
+          out += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="${(s * 0.045).toFixed(1)}" stroke-linecap="round"/>`;
+        }
+        return out;
+      }
+      case "crescent": {
+        const r = s * 0.42;
+        return `<path d="M ${cx + r * 0.25} ${cy - r} A ${r} ${r} 0 1 0 ${cx + r * 0.25} ${cy + r} A ${r * 0.82} ${r * 0.82} 0 1 1 ${cx + r * 0.25} ${cy - r} Z" fill="${color}"/>`;
+      }
+      case "disc":
+        return `<circle cx="${cx}" cy="${cy}" r="${s * 0.34}" fill="none" stroke="${color}" stroke-width="${(s * 0.09).toFixed(1)}"/><circle cx="${cx}" cy="${cy}" r="${s * 0.16}" fill="${color}"/>`;
+      case "diamond":
+        return poly([[cx, cy - s * 0.45], [cx + s * 0.35, cy], [cx, cy + s * 0.45], [cx - s * 0.35, cy]], color);
+      case "mountain":
+        return poly([[cx - s * 0.5, cy + s * 0.3], [cx - s * 0.12, cy - s * 0.34], [cx + s * 0.12, cy + s * 0.02], [cx + s * 0.3, cy - s * 0.18], [cx + s * 0.5, cy + s * 0.3]], color);
+      case "tree":
+        return `<rect x="${cx - s * 0.05}" y="${cy + s * 0.05}" width="${s * 0.1}" height="${s * 0.28}" fill="${color}"/>` +
+          poly([[cx, cy - s * 0.45], [cx + s * 0.26, cy + s * 0.08], [cx - s * 0.26, cy + s * 0.08]], color);
+      case "crown":
+        return poly([
+          [cx - s * 0.42, cy + s * 0.22], [cx - s * 0.42, cy - s * 0.2], [cx - s * 0.2, cy + s * 0.02],
+          [cx, cy - s * 0.32], [cx + s * 0.2, cy + s * 0.02], [cx + s * 0.42, cy - s * 0.2],
+          [cx + s * 0.42, cy + s * 0.22]
+        ], color);
+      case "waves": {
+        let out = "";
+        for (let row = 0; row < 3; row += 1) {
+          const y = cy - s * 0.18 + row * s * 0.18;
+          out += `<path d="M ${cx - s * 0.5} ${y} q ${s * 0.12} -${s * 0.12} ${s * 0.25} 0 t ${s * 0.25} 0 t ${s * 0.25} 0 t ${s * 0.25} 0" fill="none" stroke="${color}" stroke-width="${(s * 0.07).toFixed(1)}" stroke-linecap="round"/>`;
+        }
+        return out;
+      }
+      case "flower": {
+        let out = "";
+        const petals = complexity > 50 ? 8 : 6;
+        for (let i = 0; i < petals; i += 1) {
+          const angle = (Math.PI * 2 * i) / petals;
+          out += `<ellipse cx="${(cx + Math.cos(angle) * s * 0.22).toFixed(1)}" cy="${(cy + Math.sin(angle) * s * 0.22).toFixed(1)}" rx="${(s * 0.13).toFixed(1)}" ry="${(s * 0.2).toFixed(1)}" transform="rotate(${(angle * 180) / Math.PI + 90} ${(cx + Math.cos(angle) * s * 0.22).toFixed(1)} ${(cy + Math.sin(angle) * s * 0.22).toFixed(1)})" fill="${color}"/>`;
+        }
+        return out + `<circle cx="${cx}" cy="${cy}" r="${s * 0.1}" fill="${color}"/>`;
+      }
+      case "bolt":
+        return poly([[cx - s * 0.1, cy - s * 0.45], [cx + s * 0.26, cy - s * 0.45], [cx + s * 0.02, cy - s * 0.05], [cx + s * 0.24, cy - s * 0.05], [cx - s * 0.16, cy + s * 0.46], [cx - s * 0.02, cy + s * 0.06], [cx - s * 0.24, cy + s * 0.06]], color);
+      case "abstract":
+        return `<circle cx="${cx - s * 0.16}" cy="${cy}" r="${s * 0.24}" fill="${color}" opacity="0.9"/>` +
+          `<circle cx="${cx + s * 0.16}" cy="${cy}" r="${s * 0.24}" fill="${color}" opacity="0.55"/>`;
+      case "compass":
+        return `<circle cx="${cx}" cy="${cy}" r="${s * 0.44}" fill="none" stroke="${color}" stroke-width="${(s * 0.05).toFixed(1)}"/>` +
+          poly([[cx, cy - s * 0.34], [cx + s * 0.1, cy], [cx, cy + s * 0.34], [cx - s * 0.1, cy]], color);
+      default:
+        return "";
+    }
+  }
+
+  /* Where the symbol sits, per layout. */
+  function symbolAnchor(layoutId) {
+    switch (layoutId) {
+      case "canton": return { x: 170, y: 150, size: 190 };
+      case "hoist": return { x: 590, y: 300, size: 230 };
+      case "nordic": return { x: 610, y: 300, size: 220 };
+      case "chevron": return { x: 610, y: 300, size: 210 };
+      case "saltire": return { x: 450, y: 300, size: 200 };
+      default: return { x: 450, y: 300, size: 210 };
+    }
+  }
+
+  /* ================================================================ flag body */
+  function buildFlag(config) {
+    const { layout, colors, symbol, complexity } = config;
+    const [c1, c2, c3, c4] = colors;
+    const detail = clamp(complexity, 0, 100);
+    let shapes = [];
+
+    switch (layout) {
+      case "h2": case "h3": case "h4": case "h5":
+      case "v2": case "v3": case "v4": {
+        const spec = LAYOUTS.find((l) => l.id === layout);
+        shapes = stripes(spec, colors);
+        break;
+      }
+      case "diagonal":
+        shapes = [poly([[0, 0], [W, 0], [0, H]], c1), poly([[W, 0], [W, H], [0, H]], c2)];
+        break;
+      case "diagonal-stripes": {
+        shapes = [rect(0, 0, W, H, c1)];
+        const bands = detail > 55 ? 4 : 3;
+        for (let i = 0; i < bands; i += 1) {
+          const offset = -W + i * (W / (bands - 0.4));
+          shapes.push(`<path d="M ${offset} ${H} L ${offset + W * 0.28} ${H} L ${offset + W * 0.28 + H} 0 L ${offset + H} 0 Z" fill="${i % 2 === 0 ? c2 : c3}"/>`);
+        }
+        break;
+      }
+      case "nordic": {
+        const bar = 96;
+        const x = 300;
+        shapes = [rect(0, 0, W, H, c1), rect(x - bar / 2, 0, bar, H, c2), rect(0, H / 2 - bar / 2, W, bar, c2)];
+        if (detail > 45) {
+          const inner = bar * 0.42;
+          shapes.push(rect(x - inner / 2, 0, inner, H, c3), rect(0, H / 2 - inner / 2, W, inner, c3));
+        }
+        break;
+      }
+      case "cross": {
+        const bar = 104;
+        shapes = [rect(0, 0, W, H, c1), rect(W / 2 - bar / 2, 0, bar, H, c2), rect(0, H / 2 - bar / 2, W, bar, c2)];
+        if (detail > 50) {
+          const inner = bar * 0.36;
+          shapes.push(rect(W / 2 - inner / 2, 0, inner, H, c3), rect(0, H / 2 - inner / 2, W, inner, c3));
+        }
+        break;
+      }
+      case "canton":
+        shapes = [rect(0, 0, W, H, c1), rect(0, 0, W * 0.36, H * 0.46, c2)];
+        if (detail > 40) shapes.push(rect(0, H * 0.46, W * 0.36, H * 0.055, c3));
+        break;
+      case "chevron":
+        shapes = [rect(0, 0, W, H, c1),
+          poly([[0, 0], [W * 0.42, 0], [W * 0.72, H / 2], [W * 0.42, H], [0, H], [W * 0.3, H / 2]], c2)];
+        if (detail > 55) shapes.push(poly([[0, 0], [W * 0.26, 0], [W * 0.56, H / 2], [W * 0.26, H], [0, H], [W * 0.14, H / 2]], c3));
+        break;
+      case "hoist":
+        shapes = [rect(0, 0, W, H, c1), poly([[0, 0], [W * 0.38, H / 2], [0, H]], c2)];
+        if (detail > 60) shapes.push(poly([[0, 0], [W * 0.22, H / 2], [0, H]], c3));
+        break;
+      case "circle":
+        shapes = [rect(0, 0, W, H, c1), `<circle cx="${W / 2}" cy="${H / 2}" r="${H * 0.3}" fill="${c2}"/>`];
+        if (detail > 50) shapes.push(`<circle cx="${W / 2}" cy="${H / 2}" r="${H * 0.3}" fill="none" stroke="${c3}" stroke-width="${H * 0.045}"/>`);
+        break;
+      case "bicolor": {
+        shapes = [rect(0, 0, W, H / 2, c1), rect(0, H / 2, W, H / 2, c2)];
+        if (detail > 55) shapes.push(rect(0, H / 2 - 10, W, 20, c3));
+        // A disc behind the emblem keeps it readable across the divide.
+        const disc = colors.indexOf(c3) !== -1 ? c3 : (colors.find((c) => luminance(c) > 0.6) || c3);
+        shapes.push(`<circle cx="${W / 2}" cy="${H / 2}" r="${H * 0.21}" fill="${disc === c1 ? c2 : disc}"/>`);
+        if (detail > 40) shapes.push(`<circle cx="${W / 2}" cy="${H / 2}" r="${H * 0.21}" fill="none" stroke="${c4 || c1}" stroke-width="${H * 0.012}"/>`);
+        break;
+      }
+      case "saltire": {
+        const bar = 92;
+        shapes = [rect(0, 0, W, H, c1),
+          `<path d="M ${-H} 0 L ${-H + bar} 0 L ${W} ${H} L ${W - bar} ${H} Z" fill="${c2}"/>`,
+          `<path d="M ${W + H} 0 L ${W + H - bar} 0 L 0 ${H} L ${bar} ${H} Z" fill="${c2}"/>`];
+        if (detail > 55) {
+          shapes.push(`<path d="M ${-H} 0 L ${-H + bar * 0.4} 0 L ${W} ${H} L ${W - bar * 0.4} ${H} Z" fill="${c3}"/>`);
+          shapes.push(`<path d="M ${W + H} 0 L ${W + H - bar * 0.4} 0 L 0 ${H} L ${bar * 0.4} ${H} Z" fill="${c3}"/>`);
+        }
+        break;
+      }
+      default:
+        shapes = [rect(0, 0, W, H, c1)];
+    }
+
+    let markup = shapes.join("");
+
+    if (symbol && symbol !== "none") {
+      const anchor = symbolAnchor(layout);
+      const symbolColor = pickSymbolColor(colors, layout);
+      const scale = layout === "canton" ? 0.7 : 1;
+      markup += drawSymbol(symbol, anchor.x, anchor.y, anchor.size * scale, symbolColor, detail);
+    }
+
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Flag">${markup}</svg>`;
+  }
+
+  /* ================================================================ generation */
+  function ensureContrast(colors) {
+    // Adjacent regions must not be near-identical: nudge the weaker one toward the metal.
+    const out = colors.slice();
+    for (let i = 1; i < out.length; i += 1) {
+      if (contrast(out[i], out[i - 1]) < 1.7) {
+        const metal = out.find((c, index) => index !== i && luminance(c) > 0.55);
+        if (metal) out[i] = metal;
+      }
+    }
+    return out;
+  }
+
+  function backdropFor(layout, colors) {
+    if (layout === "canton") return colors[1];
+    if (layout === "bicolor") return colors[2] || colors[0];
+    // Crosses put the emblem on the bars, not on the field.
+    if (layout === "cross" || layout === "nordic") return colors[1];
+    return colors[0];
+  }
+
+  function pickSymbolColor(colors, layout) {
+    // The emblem must read against whatever sits underneath it, and must never be that colour.
+    const behind = backdropFor(layout, colors);
+    const candidates = colors
+      .filter((c) => c !== behind && contrast(c, behind) >= 2.6)
+      .sort((a, b) => contrast(b, behind) - contrast(a, behind));
+    if (candidates.length) return candidates[0];
+    return luminance(behind) > 0.5 ? "#14130f" : "#f7f4ea";
+  }
+
+  function paletteFor(id) {
+    return PALETTES.find((p) => p.id === id) || PALETTES[0];
+  }
+
+  function arrangeColors(palette, count) {
+    // One field, one metal, then distinct accents - a flag never repeats a colour.
+    const pool = palette.colors.slice();
+    const metal = pool.find((c) => luminance(c) > 0.62) || pool[pool.length - 1];
+    const strong = shuffle(pool.filter((c) => c !== metal));
+    const ordered = [strong[0] || pool[0], metal];
+
+    const rest = pool.filter((c) => ordered.indexOf(c) === -1);
+    while (ordered.length < count && rest.length) ordered.push(rest.shift());
+    while (ordered.length < count) ordered.push(metal);
+
+    return ensureContrast(ordered);
+  }
+
+  function shuffle(list) {
+    const copy = list.slice();
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(random() * (i + 1));
+      const tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy;
+  }
+
+  function generateConfig(current, locks) {
+    const layout = locks.layout && current ? current.layout : weightedPick(LAYOUTS.map((l) => [l.id, l.weight || 6]));
+    const palette = locks.colors && current ? current.palette : pick(PALETTES).id;
+    const symbol = locks.symbol && current ? current.symbol : weightedPick(SYMBOLS.map((s) => [s.id, s.weight]));
+    const complexity = current ? clamp(current.complexity + between(-18, 18), 8, 100) : between(25, 85);
+
+    const spec = LAYOUTS.find((l) => l.id === layout);
+    const needed = spec && spec.count ? Math.min(4, spec.count) : (chance(0.5) ? 3 : 4);
+    const colors = locks.colors && current ? current.colors.slice() : arrangeColors(paletteFor(palette), needed);
+
+    return {
+      layout,
+      palette,
+      symbol,
+      complexity: Math.round(complexity),
+      colors,
+      name: makeName(),
+      style: pick(NAME_STYLE).id
+    };
+  }
+
+  /* ================================================================ state */
+  const STORE_KEY = "flagforge.v1";
+  const FAV_KEY = "flagforge.favourites.v1";
+  const HISTORY_LIMIT = 30;
+
+  const state = {
+    config: null,
+    history: [],
+    index: -1,
+    locks: { layout: false, colors: false, symbol: false },
+    favourites: []
+  };
+
+  const els = {
+    card: document.getElementById("flag-card"),
+    name: document.getElementById("country-name"),
+    meta: document.getElementById("country-meta"),
+    layout: document.getElementById("layout"),
+    symbol: document.getElementById("symbol"),
+    palettes: document.getElementById("palettes"),
+    colors: document.getElementById("colors"),
+    complexity: document.getElementById("complexity"),
+    complexityOut: document.getElementById("complexity-out"),
+    generate: document.getElementById("generate"),
+    prev: document.getElementById("prev"),
+    next: document.getElementById("next"),
+    fav: document.getElementById("fav"),
+    favOpen: document.getElementById("fav-open"),
+    favModal: document.getElementById("fav-modal"),
+    favClose: document.getElementById("fav-close"),
+    favGrid: document.getElementById("fav-grid"),
+    favEmpty: document.getElementById("fav-empty"),
+    shareBtn: document.getElementById("share-btn"),
+    shareMenu: document.getElementById("share-menu"),
+    lockLayout: document.getElementById("lock-layout"),
+    lockColors: document.getElementById("lock-colors"),
+    lockSymbol: document.getElementById("lock-symbol"),
+    toast: document.getElementById("toast")
+  };
+
+  /* ================================================================ locking */
+  const LOCK_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2.4"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg>';
+  const LOCK_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2.4"></rect><path d="M8 10V7a4 4 0 0 1 7.4-2"></path></svg>';
+
+  function syncLocks() {
+    [["layout", els.lockLayout], ["colors", els.lockColors], ["symbol", els.lockSymbol]].forEach(([key, button]) => {
+      const on = state.locks[key];
+      button.setAttribute("aria-pressed", on ? "true" : "false");
+      button.innerHTML = on ? LOCK_ON : LOCK_OFF;
+      button.setAttribute("aria-label", (on ? "Unlock " : "Lock ") + key);
+      button.title = (on ? "Unlock " : "Lock ") + key;
+    });
+  }
+
+  function toggleLock(key) {
+    state.locks[key] = !state.locks[key];
+    syncLocks();
+    save();
+  }
+
+  /* The flag is sized from the room the stage actually has, so the panel never covers it. */
+  function fitFlag() {
+    const stage = document.querySelector(".stage");
+    const country = document.querySelector(".country");
+    if (!stage) return;
+    const padding = 22;
+    const room = stage.clientHeight - (country ? country.offsetHeight : 0) - padding;
+    const byHeight = Math.max(240, room) * 1.5;
+    const width = Math.min(920, stage.clientWidth - 4, byHeight);
+    els.card.style.setProperty("--flag-w", Math.round(width) + "px");
+  }
+
+  /* ================================================================ rendering */
+  function paint() {
+    if (!state.config) return;
+    els.card.innerHTML = buildFlag(state.config);
+    els.card.classList.remove("is-new");
+    void els.card.offsetWidth;
+    els.card.classList.add("is-new");
+
+    els.name.textContent = state.config.name;
+    els.meta.textContent = styleLabel(state.config.style) + " · 3:2 · " + LAYOUTS.find((l) => l.id === state.config.layout).name;
+
+    els.layout.value = state.config.layout;
+    els.symbol.value = state.config.symbol;
+    els.complexity.value = String(state.config.complexity);
+    els.complexityOut.textContent = complexityLabel(state.config.complexity);
+
+    paintPalettes();
+    paintColors();
+    paintHistoryButtons();
+    paintFavouriteState();
+    fitFlag();
+  }
+
+  function complexityLabel(value) {
+    if (value < 25) return "Plain";
+    if (value < 50) return "Balanced";
+    if (value < 75) return "Rich";
+    return "Detailed";
+  }
+
+  function paintPalettes() {
+    const markup = PALETTES.map((palette) => {
+      const dots = palette.colors.map((c) => `<i style="background:${c}"></i>`).join("");
+      const pressed = state.config.palette === palette.id ? "true" : "false";
+      return `<button class="palette-chip" type="button" data-palette="${palette.id}" aria-pressed="${pressed}">
+        <span class="palette-dots">${dots}</span>${palette.name}
+      </button>`;
+    }).join("");
+    els.palettes.innerHTML = markup;
+  }
+
+  function paintColors() {
+    els.colors.innerHTML = state.config.colors.map((color, index) => `
+      <label class="color-slot" style="background:${color}" title="Colour ${index + 1}: ${color.toUpperCase()}">
+        <input type="color" value="${color}" data-color="${index}" aria-label="Colour ${index + 1}">
+      </label>
+    `).join("");
+  }
+
+  function paintHistoryButtons() {
+    els.prev.disabled = state.index <= 0;
+    els.next.disabled = state.index >= state.history.length - 1;
+  }
+
+  function paintFavouriteState() {
+    const on = isFavourite(state.config);
+    els.fav.setAttribute("aria-pressed", on ? "true" : "false");
+    els.fav.setAttribute("aria-label", on ? "Remove from favourites" : "Favourite this flag");
+  }
+
+  /* ================================================================ history */
+  function pushHistory(config) {
+    state.history = state.history.slice(0, state.index + 1);
+    state.history.push(JSON.parse(JSON.stringify(config)));
+    if (state.history.length > HISTORY_LIMIT) state.history.shift();
+    state.index = state.history.length - 1;
+  }
+
+  function goHistory(step) {
+    const next = state.index + step;
+    if (next < 0 || next >= state.history.length) return;
+    state.index = next;
+    state.config = JSON.parse(JSON.stringify(state.history[next]));
+    paint();
+    save();
+  }
+
+  /* ================================================================ persistence */
+  function save() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({ config: state.config, locks: state.locks }));
+    } catch (error) { /* private mode */ }
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !parsed.config || !validConfig(parsed.config)) return null;
+      return parsed;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function validConfig(config) {
+    return config
+      && typeof config.name === "string"
+      && Array.isArray(config.colors) && config.colors.length >= 2
+      && config.colors.every((c) => /^#[0-9a-f]{6}$/i.test(c))
+      && LAYOUTS.some((l) => l.id === config.layout)
+      && SYMBOLS.some((s) => s.id === config.symbol);
+  }
+
+  function loadFavourites() {
+    try {
+      const raw = localStorage.getItem(FAV_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      state.favourites = Array.isArray(parsed) ? parsed.filter(validConfig) : [];
+    } catch (error) {
+      state.favourites = [];
+    }
+  }
+
+  function saveFavourites() {
+    try {
+      localStorage.setItem(FAV_KEY, JSON.stringify(state.favourites));
+    } catch (error) { /* ignore */ }
+  }
+
+  const configKey = (config) => [config.layout, config.symbol, config.palette, config.colors.join(""), config.name].join("|");
+  const isFavourite = (config) => !!config && state.favourites.some((f) => configKey(f) === configKey(config));
+
+  function toggleFavourite() {
+    if (isFavourite(state.config)) {
+      state.favourites = state.favourites.filter((f) => configKey(f) !== configKey(state.config));
+      showToast("Removed from favourites");
+    } else {
+      state.favourites.unshift(JSON.parse(JSON.stringify(state.config)));
+      state.favourites = state.favourites.slice(0, 60);
+      showToast("Saved to favourites");
+    }
+    saveFavourites();
+    paintFavouriteState();
+  }
+
+  /* ================================================================ share links */
+  function encodeConfig(config) {
+    const packed = {
+      l: config.layout, s: config.symbol, p: config.palette, c: config.colors,
+      x: config.complexity, n: config.name, t: config.style
+    };
+    return btoa(unescape(encodeURIComponent(JSON.stringify(packed)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function decodeConfig(token) {
+    try {
+      const base = token.replace(/-/g, "+").replace(/_/g, "/");
+      const json = decodeURIComponent(escape(atob(base + "=".repeat((4 - (base.length % 4)) % 4))));
+      const packed = JSON.parse(json);
+      const config = {
+        layout: packed.l, symbol: packed.s, palette: packed.p, colors: packed.c,
+        complexity: packed.x, name: packed.n, style: packed.t || "republic"
+      };
+      return validConfig(config) ? config : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function shareLink() {
+    return location.origin + location.pathname + "#flag=" + encodeConfig(state.config);
+  }
+
+  function configFromUrl() {
+    const match = location.hash.match(/flag=([^&]+)/);
+    if (match) return decodeConfig(match[1]);
+    const params = new URLSearchParams(location.search);
+    const q = params.get("flag");
+    return q ? decodeConfig(q) : null;
+  }
+
+  /* ================================================================ export */
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    window.setTimeout(() => {
+      URL.revokeObjectURL(url);
+      link.remove();
+    }, 2000);
+  }
+
+  function flagFileName(extension) {
+    const slug = state.config.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    return "flagforge-" + (slug || "flag") + "." + extension;
+  }
+
+  function downloadSvg() {
+    downloadBlob(new Blob([buildFlag(state.config)], { type: "image/svg+xml" }), flagFileName("svg"));
+    showToast("SVG downloaded");
+  }
+
+  function renderPng(width) {
+    const svg = buildFlag(state.config);
+    const height = Math.round((width * H) / W);
+    const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+
+    return new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(image, 0, 0, width, height);
+        canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("encode failed"))), "image/png");
+      };
+      image.onerror = () => reject(new Error("render failed"));
+      image.src = url;
+    });
+  }
+
+  function downloadPng() {
+    renderPng(2400)
+      .then((blob) => {
+        downloadBlob(blob, flagFileName("png"));
+        showToast("PNG downloaded");
+      })
+      .catch(() => showToast("Could not render the PNG"));
+  }
+
+  let cachedPng = null;
+  let cachedKey = "";
+
+  function warmPng() {
+    const key = configKey(state.config);
+    if (key === cachedKey && cachedPng) return;
+    renderPng(1200)
+      .then((blob) => {
+        cachedPng = blob;
+        cachedKey = key;
+      })
+      .catch(() => { /* the tap will retry */ });
+  }
+
+  function shareFlag() {
+    const text = state.config.name + " — " + shareLink();
+    const key = configKey(state.config);
+
+    const shareLinkOnly = () => {
+      if (navigator.share) {
+        navigator.share({ title: "Flag Forge", text, url: shareLink() }).catch((error) => {
+          if (error && error.name === "AbortError") return;
+          copyLink();
+        });
+      } else {
+        copyLink();
+      }
+    };
+
+    if (!navigator.share || !cachedPng || key !== cachedKey) {
+      shareLinkOnly();
+      return;
+    }
+
+    const file = new File([cachedPng], flagFileName("png"), { type: "image/png" });
+    if (navigator.canShare && !navigator.canShare({ files: [file] })) {
+      shareLinkOnly();
+      return;
+    }
+    navigator.share({ files: [file], title: "Flag Forge", text }).catch((error) => {
+      if (error && error.name === "AbortError") return;
+      shareLinkOnly();
+    });
+  }
+
+  function copyLink() {
+    const link = shareLink();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link).then(() => showToast("Share link copied")).catch(fallbackCopy);
+      return;
+    }
+    fallbackCopy();
+
+    function fallbackCopy() {
+      try {
+        const area = document.createElement("textarea");
+        area.value = link;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand("copy");
+        area.remove();
+        showToast("Share link copied");
+      } catch (error) {
+        showToast("Copy failed");
+      }
+    }
+  }
+
+  /* ================================================================ toast */
+  let toastTimer = 0;
+  function showToast(message) {
+    els.toast.textContent = message;
+    els.toast.classList.add("is-on");
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => els.toast.classList.remove("is-on"), 1600);
+  }
+
+  /* ================================================================ favourites modal */
+  function openFavourites() {
+    els.favGrid.innerHTML = state.favourites.map((config, index) => `
+      <button class="fav-item" type="button" data-fav="${index}">
+        ${buildFlag(config)}
+        <span>${config.name}</span>
+        <small>${styleLabel(config.style)} · ${LAYOUTS.find((l) => l.id === config.layout).name}</small>
+      </button>
+    `).join("");
+    els.favEmpty.hidden = state.favourites.length > 0;
+    els.favModal.hidden = false;
+    els.favClose.focus();
+  }
+
+  function closeFavourites() {
+    els.favModal.hidden = true;
+    els.favOpen.focus();
+  }
+
+  /* ================================================================ actions */
+  function generateNew() {
+    const config = generateConfig(state.config, state.locks);
+    state.config = config;
+    pushHistory(config);
+    paint();
+    save();
+    warmPng();
+  }
+
+  function applyLayout(id) {
+    state.config.layout = id;
+    const spec = LAYOUTS.find((l) => l.id === id);
+    if (spec && spec.count && state.config.colors.length < spec.count) {
+      state.config.colors = arrangeColors(paletteFor(state.config.palette), spec.count);
+    }
+    commitEdit();
+  }
+
+  function applySymbol(id) {
+    state.config.symbol = id;
+    commitEdit();
+  }
+
+  function applyPalette(id) {
+    state.config.palette = id;
+    const spec = LAYOUTS.find((l) => l.id === state.config.layout);
+    const needed = spec && spec.count ? Math.min(4, spec.count) : state.config.colors.length;
+    state.config.colors = arrangeColors(paletteFor(id), needed);
+    commitEdit();
+  }
+
+  function applyColor(index, color) {
+    state.config.colors[index] = color;
+    commitEdit();
+  }
+
+  function applyComplexity(value) {
+    state.config.complexity = Number(value);
+    commitEdit();
+  }
+
+  function commitEdit() {
+    state.config.colors = state.config.colors.slice(0, 4);
+    paint();
+    pushHistory(state.config);
+    save();
+    warmPng();
+  }
+
+  /* ================================================================ wiring */
+  function fillSelects() {
+    els.layout.innerHTML = LAYOUTS.map((l) => `<option value="${l.id}">${l.name}</option>`).join("");
+    els.symbol.innerHTML = SYMBOLS.map((s) => `<option value="${s.id}">${s.name}</option>`).join("");
+  }
+
+  els.generate.addEventListener("click", generateNew);
+  els.prev.addEventListener("click", () => goHistory(-1));
+  els.next.addEventListener("click", () => goHistory(1));
+  els.fav.addEventListener("click", toggleFavourite);
+  els.favOpen.addEventListener("click", openFavourites);
+  els.favClose.addEventListener("click", closeFavourites);
+  els.favModal.addEventListener("click", (event) => {
+    if (event.target === els.favModal) closeFavourites();
+  });
+  els.favGrid.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-fav]");
+    if (!button) return;
+    const config = state.favourites[Number(button.dataset.fav)];
+    if (!config) return;
+    state.config = JSON.parse(JSON.stringify(config));
+    pushHistory(state.config);
+    paint();
+    save();
+    warmPng();
+    closeFavourites();
+  });
+
+  els.layout.addEventListener("change", (event) => applyLayout(event.target.value));
+  els.symbol.addEventListener("change", (event) => applySymbol(event.target.value));
+  els.complexity.addEventListener("input", (event) => {
+    els.complexityOut.textContent = complexityLabel(Number(event.target.value));
+    applyComplexity(event.target.value);
+  });
+
+  els.palettes.addEventListener("click", (event) => {
+    const chip = event.target.closest("[data-palette]");
+    if (chip) applyPalette(chip.dataset.palette);
+  });
+
+  els.colors.addEventListener("input", (event) => {
+    const input = event.target.closest("[data-color]");
+    if (!input) return;
+    applyColor(Number(input.dataset.color), input.value);
+    event.target.closest(".color-slot").style.background = input.value;
+  });
+
+  els.lockLayout.addEventListener("click", () => toggleLock("layout"));
+  els.lockColors.addEventListener("click", () => toggleLock("colors"));
+  els.lockSymbol.addEventListener("click", () => toggleLock("symbol"));
+
+  els.shareBtn.addEventListener("click", () => {
+    const open = els.shareMenu.hidden;
+    els.shareMenu.hidden = !open;
+    els.shareBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+
+  document.addEventListener("click", (event) => {
+    if (!els.shareMenu.hidden && !els.shareMenu.contains(event.target) && !els.shareBtn.contains(event.target)) {
+      els.shareMenu.hidden = true;
+      els.shareBtn.setAttribute("aria-expanded", "false");
+    }
+  });
+
+  els.shareMenu.addEventListener("click", (event) => {
+    const item = event.target.closest("[data-act]");
+    if (!item) return;
+    els.shareMenu.hidden = true;
+    els.shareBtn.setAttribute("aria-expanded", "false");
+    const action = item.dataset.act;
+    if (action === "share") shareFlag();
+    if (action === "png") downloadPng();
+    if (action === "svg") downloadSvg();
+    if (action === "link") copyLink();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    const target = event.target;
+    const busy = target && (target.tagName === "INPUT" || target.tagName === "SELECT" || target.tagName === "TEXTAREA" || target.isContentEditable);
+
+    if (event.key === "Escape") {
+      if (!els.favModal.hidden) closeFavourites();
+      if (!els.shareMenu.hidden) {
+        els.shareMenu.hidden = true;
+        els.shareBtn.setAttribute("aria-expanded", "false");
+      }
+      return;
+    }
+
+    if (busy) return;
+
+    if (event.code === "Space") {
+      event.preventDefault();
+      generateNew();
+      return;
+    }
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      goHistory(-1);
+      return;
+    }
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      goHistory(1);
+    }
+  });
+
+  window.addEventListener("resize", fitFlag);
+  window.addEventListener("orientationchange", () => window.setTimeout(fitFlag, 120));
+
+  /* ================================================================ boot */
+  function boot() {
+    fillSelects();
+    loadFavourites();
+
+    const fromUrl = configFromUrl();
+    const stored = load();
+
+    if (fromUrl) {
+      state.config = fromUrl;
+    } else if (stored) {
+      state.config = stored.config;
+      state.locks = stored.locks || state.locks;
+    } else {
+      state.config = generateConfig(null, { layout: false, colors: false, symbol: false });
+    }
+
+    state.history = [JSON.parse(JSON.stringify(state.config))];
+    state.index = 0;
+
+    syncLocks();
+    paint();
+    save();
+    warmPng();
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
