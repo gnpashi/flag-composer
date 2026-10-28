@@ -1282,14 +1282,27 @@
         return `<path d="M ${cx - s * 0.32} ${cy - s * 0.4} L ${cx + s * 0.32} ${cy - s * 0.4} L ${cx + s * 0.32} ${cy + s * 0.02} Q ${cx + s * 0.3} ${cy + s * 0.36} ${cx} ${cy + s * 0.46} Q ${cx - s * 0.3} ${cy + s * 0.36} ${cx - s * 0.32} ${cy + s * 0.02} Z" fill="${color}"/>` +
           `<path d="M ${cx} ${cy - s * 0.31} L ${cx} ${cy + s * 0.36}" stroke="${luminance(color) > 0.55 ? "rgba(0,0,0,0.22)" : "rgba(255,255,255,0.35)"}" stroke-width="${(s * 0.05).toFixed(1)}"/>`;
       case "key": {
-        // Bow, then a shaft that rises to the bow's centre line, then the bit.
+        // Drawn in local coordinates, then shifted so its bounding box is centred on the anchor.
+        const k = s;
+        const ringR = k * 0.15;
+        const stroke = k * 0.075;
+        const outer = ringR + stroke / 2;
+        const w = k * 0.86;
+        const h = k * 0.3725;
+        // Centre the drawn box (ring bbox to the tip of the bit), not the nominal width.
+        const dx = cx - k * 0.4488;
+        const dy = cy - k * 0.205;
         const ink = `fill="${color}"`;
-        const ringY = cy - s * 0.22;
-        const shaftY = ringY - s * 0.065;
-        return `<circle cx="${cx - s * 0.14}" cy="${ringY}" r="${s * 0.17}" fill="none" stroke="${color}" stroke-width="${(s * 0.085).toFixed(1)}"/>` +
-          `<rect x="${(cx - s * 0.02).toFixed(1)}" y="${shaftY.toFixed(1)}" width="${s * 0.44}" height="${s * 0.13}" ${ink}/>` +
-          `<rect x="${(cx + s * 0.24).toFixed(1)}" y="${(shaftY + s * 0.13).toFixed(1)}" width="${s * 0.08}" height="${s * 0.15}" ${ink}/>` +
-          `<rect x="${(cx + s * 0.36).toFixed(1)}" y="${(shaftY + s * 0.13).toFixed(1)}" width="${s * 0.08}" height="${s * 0.1}" ${ink}/>`;
+        const ringCx = outer;
+        const ringCy = outer;
+        const shaftTop = ringCy - k * 0.055;
+        const shaftH = k * 0.11;
+        return `<g transform="translate(${dx.toFixed(2)} ${dy.toFixed(2)})">` +
+          `<circle cx="${ringCx.toFixed(2)}" cy="${ringCy.toFixed(2)}" r="${ringR.toFixed(2)}" fill="none" stroke="${color}" stroke-width="${stroke.toFixed(2)}"/>` +
+          `<rect x="${(ringCx - k * 0.02).toFixed(2)}" y="${shaftTop.toFixed(2)}" width="${(k * 0.56).toFixed(2)}" height="${shaftH.toFixed(2)}" ${ink}/>` +
+          `<rect x="${(k * 0.66).toFixed(2)}" y="${(shaftTop + shaftH).toFixed(2)}" width="${(k * 0.075).toFixed(2)}" height="${(k * 0.13).toFixed(2)}" ${ink}/>` +
+          `<rect x="${(k * 0.785).toFixed(2)}" y="${(shaftTop + shaftH).toFixed(2)}" width="${(k * 0.075).toFixed(2)}" height="${(k * 0.09).toFixed(2)}" ${ink}/>` +
+          `</g>`;
       }
       case "book":
         return `<path d="M ${cx - s * 0.42} ${cy - s * 0.24} Q ${cx - s * 0.2} ${cy - s * 0.34} ${cx} ${cy - s * 0.22} Q ${cx + s * 0.2} ${cy - s * 0.34} ${cx + s * 0.42} ${cy - s * 0.24} L ${cx + s * 0.42} ${cy + s * 0.28} Q ${cx + s * 0.2} ${cy + s * 0.18} ${cx} ${cy + s * 0.3} Q ${cx - s * 0.2} ${cy + s * 0.18} ${cx - s * 0.42} ${cy + s * 0.28} Z" fill="${color}"/>` +
