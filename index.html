@@ -114,7 +114,7 @@
     width: var(--flag-w, min(920px, 100%));
     max-width: 100%;
     aspect-ratio: var(--flag-ratio, 3 / 2);
-    border-radius: var(--radius);
+    border-radius: 6px;
     overflow: hidden;
     background: var(--card);
     box-shadow: var(--shadow), 0 0 0 1px rgba(29, 28, 26, 0.08);
@@ -202,14 +202,22 @@
   .control-bands.is-off { opacity: 0.42; }
   .control-bands.is-off input { cursor: not-allowed; }
 
-  .bands { display: flex; gap: 10px; flex-wrap: wrap; }
+  .control-bands { min-height: 60px; }
+  .bands {
+    display: flex;
+    gap: 8px;
+    flex-wrap: nowrap;
+    align-items: center;
+    height: 30px;
+  }
   .band {
-    flex: 1 1 150px;
+    flex: 1 1 0;
     min-width: 0;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
   }
+  .band-value { font-size: 10.5px; font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
   .band input {
     flex: 1 1 auto;
     min-width: 40px;
@@ -274,6 +282,61 @@
     text-overflow: ellipsis;
   }
 
+  .picker-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 38px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .picker-btn svg { width: 16px; height: 16px; margin-left: auto; opacity: 0.55; flex: none; }
+  .picker-preview { display: flex; align-items: center; justify-content: center; width: 44px; height: 26px; flex: none; }
+  .picker-preview svg { width: 100%; height: 100%; margin: 0; opacity: 1; }
+  .picker-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .picker-menu {
+    margin-top: 6px;
+    padding: 6px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    box-shadow: var(--shadow);
+    max-height: min(300px, 46vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .picker-menu[hidden] { display: none; }
+  .picker-group { padding: 8px 8px 4px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+
+  .picker-opt {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 5px 8px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-align: left;
+    color: var(--ink);
+  }
+
+  .picker-opt:hover { background: var(--paper-2); }
+  .picker-opt[aria-pressed="true"] { background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--accent); }
+  .picker-opt .thumb { width: 40px; height: 24px; flex: none; display: flex; align-items: center; justify-content: center; }
+  .picker-opt .thumb svg { width: 100%; height: 100%; }
+
   .palette-btn {
     display: flex;
     align-items: center;
@@ -304,8 +367,9 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 4px;
-    max-height: 260px;
+    max-height: min(260px, 42vh);
     overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .palette-menu[hidden] { display: none; }
@@ -576,7 +640,7 @@
     .brand { font-size: 15px; }
     .brand span.full { display: none; }
     .stage { padding: 2px 12px 8px; gap: 12px; }
-    .flag-card { border-radius: 12px; }
+    .flag-card { border-radius: 5px; }
     .controls {
       grid-template-columns: 1fr 1fr;
       grid-template-areas:
@@ -645,7 +709,13 @@
         <label for="layout">Layout</label>
         <button class="lock" id="lock-layout" type="button" aria-pressed="false" aria-label="Lock layout" title="Lock layout"></button>
       </div>
-      <select id="layout"></select>
+      <select id="layout" class="sr" tabindex="-1" aria-hidden="true"></select>
+      <button class="picker-btn" id="layout-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="layout-label">
+        <span class="picker-preview" id="layout-preview"></span>
+        <span class="picker-name" id="layout-name">Horizontal (2)</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+      </button>
+      <div class="picker-menu" id="layout-menu" role="listbox" aria-labelledby="layout-label" hidden></div>
     </div>
 
     <div class="control control-symbol">
@@ -653,7 +723,13 @@
         <label for="symbol">Symbol</label>
         <button class="lock" id="lock-symbol" type="button" aria-pressed="false" aria-label="Lock symbol" title="Lock symbol"></button>
       </div>
-      <select id="symbol"></select>
+      <select id="symbol" class="sr" tabindex="-1" aria-hidden="true"></select>
+      <button class="picker-btn" id="symbol-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="symbol-label">
+        <span class="picker-preview" id="symbol-preview"></span>
+        <span class="picker-name" id="symbol-name">Star</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+      </button>
+      <div class="picker-menu" id="symbol-menu" role="listbox" aria-labelledby="symbol-label" hidden></div>
     </div>
 
     <div class="control control-bands" id="bands-control" hidden>
@@ -931,6 +1007,43 @@
 
   const styleLabel = (id) => (NAME_STYLE.find((s) => s.id === id) || NAME_STYLE[0]).label;
 
+  /* Menu categories: alphabetical inside each. */
+  const LAYOUT_GROUP = {
+    h2: "Stripes", h3: "Stripes", h4: "Stripes", h5: "Stripes",
+    v2: "Stripes", v3: "Stripes", v4: "Stripes", v5: "Stripes",
+    nordic: "Crosses", cross: "Crosses", saltire: "Crosses", "cross-pale": "Crosses", "cross-canton": "Crosses",
+    diagonal: "Diagonals", "diagonal-stripes": "Diagonals", bend: "Diagonals", "bend-sinister": "Diagonals",
+    pall: "Diagonals",
+    canton: "Blocks", quarters: "Blocks", "quarters-canton": "Blocks", border: "Blocks", pale: "Blocks",
+    chevron: "Shapes", hoist: "Shapes", "hoist-bands": "Shapes", fly: "Shapes", circle: "Shapes",
+    bicolor: "Shapes", gyronny: "Shapes", rays: "Shapes"
+  };
+  const LAYOUT_GROUP_ORDER = ["Stripes", "Crosses", "Diagonals", "Blocks", "Shapes"];
+
+  const PALETTE_GROUP = {
+    atlantic: "Classic", nordic: "Classic", ultramarine: "Classic", polar: "Classic", baltic: "Classic",
+    midnight: "Classic", frost: "Classic", aegean: "Classic", ironice: "Classic", abyss: "Classic",
+    sahel: "Earthy", desert: "Earthy", savanna: "Earthy", kalahari: "Earthy", copper: "Earthy",
+    coppersky: "Earthy", cocoa: "Earthy", mossrust: "Earthy", straw: "Earthy", paprik: "Earthy",
+    jade: "Earthy", verdant: "Earthy", palmnight: "Earthy", basalt: "Earthy", volcanic: "Earthy",
+    monsoon: "Muted", tundra: "Muted", lavender: "Muted", rose: "Muted", sakura: "Muted", marigold: "Muted",
+    crimson: "Muted", sunset: "Muted", pacific: "Muted", saffron: "Muted", citrus: "Muted",
+    neon: "Modern", indigoclay: "Modern", paprika: "Modern"
+  };
+
+  const SYMBOL_GROUP = {
+    star: "Sky", stars: "Sky", sun: "Sky", crescent: "Sky", crescentstar: "Sky", compass: "Sky", moon: "Sky",
+    mountain: "Nature", tree: "Nature", palm: "Nature", branch: "Nature", flower: "Nature", waves: "Nature",
+    flame: "Nature", bird: "Nature", fish: "Nature",
+    anchor: "Objects", book: "Objects", crown: "Objects", key: "Objects", shield: "Objects",
+    spears: "Objects", tower: "Objects", gear: "Objects",
+    disc: "Geometry", diamond: "Geometry", hex: "Geometry", ring: "Geometry", spiral: "Geometry",
+    zigzag: "Geometry", arcs: "Geometry", steps: "Geometry", dots: "Geometry", caltrop: "Geometry",
+    plus: "Geometry", abstract: "Geometry", bolt: "Geometry", starcluster: "Geometry",
+    none: "None"
+  };
+  const SYMBOL_GROUP_ORDER = ["Sky", "Nature", "Objects", "Geometry", "None"];
+
   /* ================================================================ geometry */
   const W = 900;
   let H = 600; // set per flag from its aspect ratio
@@ -1068,8 +1181,8 @@
       case "crescent": {
         // Outer disc with an offset disc cut out of it: a moon that stays a moon at any size.
         const r = s * 0.42;
-        const inner = r * 0.86;
-        const ox = cx + r * 0.44;
+        const inner = r * 0.99;
+        const ox = cx + r * 0.63;
         const disc = (x, rad) => `M ${(x - rad).toFixed(2)} ${cy} a ${rad.toFixed(2)} ${rad.toFixed(2)} 0 1 0 ${(rad * 2).toFixed(2)} 0 a ${rad.toFixed(2)} ${rad.toFixed(2)} 0 1 0 ${(-rad * 2).toFixed(2)} 0 Z`;
         return `<path fill-rule="evenodd" fill="${color}" d="${disc(cx, r)} ${disc(ox, inner)}"/>`;
       }
@@ -1157,25 +1270,31 @@
       case "tower": {
         // A keep: body, corbelled parapet, three merlons, arched gate, two windows.
         const w = s * 0.19;
-        const shade = luminance(color) > 0.55 ? "rgba(0,0,0,0.28)" : "rgba(255,255,255,0.32)";
         const body = `<rect x="${cx - w}" y="${cy - s * 0.1}" width="${w * 2}" height="${s * 0.54}" fill="${color}"/>`;
         const parapet = `<rect x="${cx - w * 1.2}" y="${cy - s * 0.26}" width="${w * 2.4}" height="${s * 0.17}" fill="${color}"/>`;
         const merlons = [0, 1, 2].map((i) => {
           const gap = (w * 2.4) / 3;
           return `<rect x="${(cx - w * 1.2 + i * gap + gap * 0.1).toFixed(1)}" y="${cy - s * 0.4}" width="${(gap * 0.8).toFixed(1)}" height="${s * 0.15}" fill="${color}"/>`;
         }).join("");
-        const gate = `<path d="M ${cx - w * 0.45} ${cy + s * 0.44} v ${-s * 0.16} a ${w * 0.45} ${w * 0.45} 0 0 1 ${w * 0.9} 0 v ${s * 0.16} Z" fill="${shade}"/>`;
-        const windows = `<rect x="${(cx - w * 0.75).toFixed(1)}" y="${cy + s * 0.04}" width="${(w * 0.34).toFixed(1)}" height="${s * 0.1}" fill="${shade}"/>` +
-          `<rect x="${(cx + w * 0.41).toFixed(1)}" y="${cy + s * 0.04}" width="${(w * 0.34).toFixed(1)}" height="${s * 0.1}" fill="${shade}"/>`;
-        return body + parapet + merlons + windows + gate;
+        return body + parapet + merlons;
       }
       case "spears": {
         const bar = `stroke="${color}" stroke-width="${(s * 0.06).toFixed(1)}" stroke-linecap="round"`;
-        return `<line x1="${cx - s * 0.34}" y1="${cy + s * 0.4}" x2="${cx + s * 0.34}" y2="${cy - s * 0.4}" ${bar}/>` +
-          `<line x1="${cx + s * 0.34}" y1="${cy + s * 0.4}" x2="${cx - s * 0.34}" y2="${cy - s * 0.4}" ${bar}/>` +
-          poly([[cx + s * 0.34, cy - s * 0.4], [cx + s * 0.16, cy - s * 0.32], [cx + s * 0.28, cy - s * 0.18]], color) +
-          poly([[cx - s * 0.34, cy - s * 0.4], [cx - s * 0.16, cy - s * 0.32], [cx - s * 0.28, cy - s * 0.18]], color) +
-          `<circle cx="${cx}" cy="${cy}" r="${s * 0.09}" fill="${color}"/>`;
+        // A leaf-shaped spearhead pointing along the shaft, plus a ferrule at the butt.
+        const head = (fromX, fromY, tipX, tipY) => {
+          const angle = (Math.atan2(tipY - fromY, tipX - fromX) * 180) / Math.PI;
+          const len = s * 0.24;
+          const wide = s * 0.075;
+          return `<g transform="rotate(${angle.toFixed(1)} ${tipX} ${tipY})">` +
+            `<path d="M ${tipX} ${tipY} q ${-len * 0.55} ${-wide} ${-len} ${0} q ${len * 0.35} ${wide * 0.55} ${len} ${0} Z" fill="${color}" transform="rotate(180 ${tipX} ${tipY})"/>` +
+            `<path d="M ${tipX} ${tipY} l ${-len * 0.42} ${-wide} l ${-len * 0.12} ${wide} l ${len * 0.12} ${wide} Z" fill="${color}"/>` +
+            `</g>`;
+        };
+        return `<line x1="${(cx - s * 0.36).toFixed(1)}" y1="${(cy + s * 0.42).toFixed(1)}" x2="${(cx + s * 0.3).toFixed(1)}" y2="${(cy - s * 0.34).toFixed(1)}" ${bar}/>` +
+          `<line x1="${(cx + s * 0.36).toFixed(1)}" y1="${(cy + s * 0.42).toFixed(1)}" x2="${(cx - s * 0.3).toFixed(1)}" y2="${(cy - s * 0.34).toFixed(1)}" ${bar}/>` +
+          head(cx - s * 0.36, cy + s * 0.42, cx + s * 0.34, cy - s * 0.4) +
+          head(cx + s * 0.36, cy + s * 0.42, cx - s * 0.34, cy - s * 0.4) +
+          `<circle cx="${cx}" cy="${cy}" r="${(s * 0.085).toFixed(1)}" fill="${color}"/>`;
       }
       case "branch":
         return `<path d="M ${cx} ${cy + s * 0.44} C ${cx - s * 0.1} ${cy + s * 0.1} ${cx + s * 0.02} ${cy - s * 0.2} ${cx} ${cy - s * 0.46}" fill="none" stroke="${color}" stroke-width="${(s * 0.055).toFixed(1)}" stroke-linecap="round"/>` +
@@ -1713,6 +1832,14 @@
     paletteMenu: document.getElementById("palette-menu"),
     paletteDots: document.getElementById("palette-dots"),
     paletteName: document.getElementById("palette-name"),
+    layoutBtn: document.getElementById("layout-btn"),
+    layoutMenu: document.getElementById("layout-menu"),
+    layoutPreview: document.getElementById("layout-preview"),
+    layoutName: document.getElementById("layout-name"),
+    symbolBtn: document.getElementById("symbol-btn"),
+    symbolMenu: document.getElementById("symbol-menu"),
+    symbolPreview: document.getElementById("symbol-preview"),
+    symbolName: document.getElementById("symbol-name"),
     colors: document.getElementById("colors"),
     complexity: document.getElementById("complexity"),
     ratio: document.getElementById("ratio"),
@@ -1801,6 +1928,7 @@
     paintComplexity();
     paintRatio();
     paintBands();
+    paintPickers();
 
     paintPalettes();
     paintColors();
@@ -1906,10 +2034,21 @@
     const current = PALETTES.find((p) => p.id === state.config.palette) || PALETTES[0];
     els.paletteDots.innerHTML = dotsOf(current);
     els.paletteName.textContent = current.name;
-    els.paletteMenu.innerHTML = PALETTES.map((palette) =>
-      `<button class="palette-opt" type="button" role="option" data-palette="${palette.id}" aria-pressed="${palette.id === state.config.palette ? "true" : "false"}">
-        <span class="palette-dots">${dotsOf(palette)}</span>${palette.name}
-      </button>`
+
+    const sorted = PALETTES.slice().sort((a, b) => a.name.localeCompare(b.name));
+    const groups = new Map();
+    sorted.forEach((palette) => {
+      const label = PALETTE_GROUP[palette.id] || "Modern";
+      if (!groups.has(label)) groups.set(label, []);
+      groups.get(label).push(palette);
+    });
+    els.paletteMenu.innerHTML = Array.from(groups.keys()).sort().map((label) =>
+      `<div class="picker-group">${label}</div>` +
+      groups.get(label).map((palette) =>
+        `<button class="palette-opt" type="button" role="option" data-palette="${palette.id}" aria-pressed="${palette.id === state.config.palette ? "true" : "false"}">
+          <span class="palette-dots">${dotsOf(palette)}</span>${palette.name}
+        </button>`
+      ).join("")
     ).join("");
   }
 
@@ -2289,15 +2428,126 @@
 
   /* ================================================================ wiring */
   function fillSelects() {
-    const group = (id, label) => LAYOUTS
-      .filter((l) => (l.group || "other") === id)
-      .map((l) => `<option value="${l.id}">${l.name}</option>`).join("");
-    els.layout.innerHTML =
-      `<optgroup label="Horizontal stripes">${group("h")}</optgroup>` +
-      `<optgroup label="Vertical stripes">${group("v")}</optgroup>` +
-      `<optgroup label="Other layouts">${group("other")}</optgroup>`;
+    els.layout.innerHTML = LAYOUTS.map((l) => `<option value="${l.id}">${l.name}</option>`).join("");
     els.symbol.innerHTML = SYMBOLS.map((s) => `<option value="${s.id}">${s.name}</option>`).join("");
   }
+
+  /* A thumbnail of the layout with flat colours, so the menu reads at a glance. */
+  function layoutThumb(id) {
+    const spec = LAYOUTS.find((l) => l.id === id);
+    const preview = {
+      layout: id,
+      colors: ["#1f3a5f", "#f4f1e8", "#c4362f", "#e0b23c"],
+      symbol: "none",
+      complexity: 72,
+      ratio: "3:2",
+      adjust: spec && spec.adjust ? spec.adjust.map((a) => a.def) : undefined
+    };
+    return buildFlag(preview);
+  }
+
+  function symbolThumb(id) {
+    return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${id === "none" ? "" : drawSymbol(id, 50, 50, 84, "#1d1c1a", 72)}</svg>`;
+  }
+
+  function buildPicker(menu, items, onPick) {
+    const groups = new Map();
+    items.forEach((item) => {
+      if (!groups.has(item.group)) groups.set(item.group, []);
+      groups.get(item.group).push(item);
+    });
+    menu.innerHTML = Array.from(groups.keys()).map((label) =>
+      `<div class="picker-group">${label}</div>` +
+      groups.get(label).map((item) =>
+        `<button class="picker-opt" type="button" role="option" data-value="${item.id}" aria-pressed="${item.id === item.current ? "true" : "false"}">
+          <span class="thumb">${item.thumb}</span>${item.name}
+        </button>`
+      ).join("")
+    ).join("");
+    menu.onclick = (event) => {
+      const option = event.target.closest("[data-value]");
+      if (!option) return;
+      onPick(option.dataset.value);
+    };
+  }
+
+  function paintPickers() {
+    const layout = LAYOUTS.find((l) => l.id === state.config.layout) || LAYOUTS[0];
+    const symbol = SYMBOLS.find((s) => s.id === state.config.symbol) || SYMBOLS[0];
+    els.layoutPreview.innerHTML = layoutThumb(layout.id);
+    els.layoutName.textContent = layout.name;
+    els.symbolPreview.innerHTML = symbolThumb(symbol.id);
+    els.symbolName.textContent = symbol.name;
+
+    buildPicker(els.layoutMenu, LAYOUTS
+      .slice()
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((l) => ({
+        id: l.id,
+        name: l.name,
+        group: LAYOUT_GROUP[l.id] || "Blocks",
+        current: state.config.layout,
+        thumb: layoutThumb(l.id)
+      })), (id) => {
+      els.layout.value = id;
+      els.layout.dispatchEvent(new Event("change", { bubbles: true }));
+      closePickers();
+    });
+
+    buildPicker(els.symbolMenu, SYMBOLS
+      .slice()
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((sym) => ({
+        id: sym.id,
+        name: sym.name,
+        group: SYMBOL_GROUP[sym.id] || "Geometry",
+        current: state.config.symbol,
+        thumb: symbolThumb(sym.id)
+      })), (id) => {
+      els.symbol.value = id;
+      els.symbol.dispatchEvent(new Event("change", { bubbles: true }));
+      closePickers();
+    });
+  }
+
+  function closePickers() {
+    els.layoutMenu.hidden = true;
+    els.symbolMenu.hidden = true;
+    els.layoutBtn.setAttribute("aria-expanded", "false");
+    els.symbolBtn.setAttribute("aria-expanded", "false");
+  }
+
+  function revealInPanel(element) {
+    const panel = document.querySelector(".panel");
+    if (!panel) return;
+    const box = element.getBoundingClientRect();
+    if (box.bottom > panel.getBoundingClientRect().bottom - 12) {
+      panel.scrollTop += box.bottom - panel.getBoundingClientRect().bottom + 24;
+    }
+  }
+
+  els.layoutBtn.addEventListener("click", () => {
+    const open = els.layoutMenu.hidden;
+    closePickers();
+    els.layoutMenu.hidden = !open;
+    els.layoutBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) revealInPanel(els.layoutMenu);
+  });
+
+  els.symbolBtn.addEventListener("click", () => {
+    const open = els.symbolMenu.hidden;
+    closePickers();
+    els.symbolMenu.hidden = !open;
+    els.symbolBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) revealInPanel(els.symbolMenu);
+  });
+
+  document.addEventListener("click", (event) => {
+    if (els.layoutMenu.hidden && els.symbolMenu.hidden) return;
+    if (event.target.closest("#layout-menu") || event.target.closest("#layout-btn")
+      || event.target.closest("#symbol-menu") || event.target.closest("#symbol-btn")) return;
+    closePickers();
+  });
 
   els.generate.addEventListener("click", generateNew);
   els.prev.addEventListener("click", () => goHistory(-1));
@@ -2377,8 +2627,16 @@
 
   els.paletteBtn.addEventListener("click", () => {
     const open = els.paletteMenu.hidden;
+    closePickers();
     els.paletteMenu.hidden = !open;
     els.paletteBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) {
+      const panel = document.querySelector(".panel");
+      const box = els.paletteMenu.getBoundingClientRect();
+      if (panel && box.bottom > panel.getBoundingClientRect().bottom - 12) {
+        panel.scrollTop += box.bottom - panel.getBoundingClientRect().bottom + 24;
+      }
+    }
   });
 
   els.paletteMenu.addEventListener("click", (event) => {
