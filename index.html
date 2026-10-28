@@ -123,6 +123,23 @@
 
   .flag-card svg { display: block; width: 100%; height: 100%; }
 
+  .flag-card .emblem-grab {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+
+  .flag-card .emblem-grab rect {
+    fill: rgba(255, 255, 255, 0.001);
+    stroke: rgba(14, 110, 245, 0.75);
+    stroke-width: 1.5;
+    stroke-dasharray: 6 5;
+    cursor: move;
+    vector-effect: non-scaling-stroke;
+  }
+
   .flag-card.is-new { animation: flagIn 380ms var(--ease); }
 
   @keyframes flagIn {
@@ -207,6 +224,7 @@
     grid-template-areas:
       "layout symbol"
       "bands bands"
+      "emblem emblem"
       "ratio ratio"
       "colours colours"
       "palette palette"
@@ -222,6 +240,8 @@
   .control-colours { grid-area: colours; }
   .control-ratio { grid-area: ratio; }
   .control-bands { grid-area: bands; }
+  .control-emblem { grid-area: emblem; min-height: 60px; }
+  .control-emblem.is-off { opacity: 0.42; }
   .control-bands.is-off { opacity: 0.42; }
   .control-bands.is-off input { cursor: not-allowed; }
 
@@ -677,6 +697,7 @@
       grid-template-areas:
         "layout symbol"
         "bands bands"
+        "emblem emblem"
         "ratio ratio"
         "colours colours"
         "palette palette"
@@ -769,6 +790,11 @@
         <button class="lock" id="lock-parts" type="button" aria-pressed="false" aria-label="Lock part sizes" title="Lock part sizes"></button>
       </div>
       <div class="bands" id="bands" role="group" aria-labelledby="bands-label"></div>
+    </div>
+
+    <div class="control control-emblem" id="emblem-control">
+      <div class="control-head"><label id="emblem-label">Emblem</label></div>
+      <div class="bands" id="emblem"></div>
     </div>
 
     <div class="control control-ratio">
@@ -1766,8 +1792,14 @@
     if (symbol && symbol !== "none") {
       const anchor = symbolAnchor(layout);
       const symbolColor = pickSymbolColor(colors);
-      const scale = layout === "canton" ? 0.7 : 1;
-      markup += drawSymbol(symbol, anchor.x, anchor.y, anchor.size * scale, symbolColor, detail);
+      const base = layout === "canton" ? 0.7 : 1;
+      const userScale = clamp(Number(config.symbolScale) || 1, 0.4, 2.2);
+      const shift = Array.isArray(config.symbolShift) ? config.symbolShift : [0, 0];
+      const dx = (Number(shift[0]) || 0) / 100 * W;
+      const dy = (Number(shift[1]) || 0) / 100 * H;
+      markup += '<g class="emblem" transform="translate(' + dx.toFixed(1) + ' ' + dy.toFixed(1) + ')">' +
+        drawSymbol(symbol, anchor.x, anchor.y, anchor.size * base * userScale, symbolColor, detail) +
+        "</g>";
     }
 
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Flag">${markup}</svg>`;
@@ -1884,6 +1916,8 @@
           ? current.adjust.slice()
           : spec.adjust.map((item) => Math.round(clamp(item.def + between(-14, 14), 18, 88))))
         : null,
+      symbolScale: current ? (Number(current.symbolScale) || 1) : 1,
+      symbolShift: current && Array.isArray(current.symbolShift) ? current.symbolShift.slice() : [0, 0],
       complexity: Math.round(complexity),
       colors,
       name: keepName ? keepName.name : makeName(),
@@ -1946,6 +1980,10 @@
     lockDetail: document.getElementById("lock-detail"),
     lockName: document.getElementById("lock-name"),
     lockParts: document.getElementById("lock-parts"),
+    emblemControl: document.getElementById("emblem-control"),
+    emblemLabel: document.getElementById("emblem-label"),
+    emblemSliders: document.getElementById("emblem"),
+
     toast: document.getElementById("toast")
   };
 
@@ -2011,7 +2049,9 @@
     paintComplexity();
     paintRatio();
     paintBands();
+    paintEmblemControl();
     paintPickers();
+    drawEmblemGrab();
 
     paintPalettes();
     paintColors();
@@ -2100,6 +2140,60 @@
       '<input type="range" min="1" max="4" step="1" value="1" disabled aria-label="Not adjustable">' +
       '</label>'
     ).join("");
+  }
+
+  function emblemValues() {
+    const scale = Math.round((Number(state.config.symbolScale) || 1) * 100);
+    const shift = Array.isArray(state.config.symbolShift) ? state.config.symbolShift : [0, 0];
+    return [scale, Math.round(Number(shift[0]) || 0), Math.round(Number(shift[1]) || 0)];
+  }
+
+  function paintEmblemControl() {
+    const active = state.config.symbol && state.config.symbol !== "none";
+    els.emblemControl.classList.toggle("is-off", !active);
+    const [scale, shiftX, shiftY] = emblemValues();
+    const rows = [
+      ["scale", "Size", scale, 40, 220, "%"],
+      ["x", "Across", shiftX, -45, 45, "%"],
+      ["y", "Down", shiftY, -45, 45, "%"]
+    ];
+    els.emblemSliders.innerHTML = rows.map(([key, label, value, min, max, suffix]) =>
+      '<label class="band" title="' + label + '">' +
+      '<span class="band-value">' + value + suffix + '</span>' +
+      '<input type="range" min="' + min + '" max="' + max + '" step="1" value="' + value + '" data-emblem="' + key + '" aria-label="Emblem ' + label.toLowerCase() + '"' + (active ? "" : " disabled") + '>' +
+      "</label>"
+    ).join("");
+  }
+
+  /* a dashed box around the emblem: drag it to move the whole mark */
+  function drawEmblemGrab() {
+    const card = els.card;
+    const old = card.querySelector(".emblem-grab");
+    if (old) old.remove();
+    const svg = card.querySelector("svg");
+    const group = svg && svg.querySelector("g.emblem");
+    if (!group) return;
+    const box = group.getBBox();
+    // getBBox ignores the group transform, so add it back before drawing the frame.
+    // getBBox ignores the group transform, so add it back before drawing the frame.
+    const transform = group.getAttribute("transform") || "";
+    const inner = transform.slice(transform.indexOf("(") + 1, transform.lastIndexOf(")"));
+    const parts = inner.replace(/,/g, " ").split(" ").filter(Boolean).map(Number);
+    const offX = parts.length > 1 ? parts[0] : 0;
+    const offY = parts.length > 1 ? parts[1] : 0;
+    const viewBox = (svg.getAttribute("viewBox") || "0 0 900 600").split(" ").map(Number);
+    const layer = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    layer.setAttribute("class", "emblem-grab");
+    layer.setAttribute("viewBox", viewBox.join(" "));
+    layer.setAttribute("preserveAspectRatio", "none");
+    const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    const pad = Math.max(10, Math.min(viewBox[2], viewBox[3]) * 0.035);
+    rect.setAttribute("x", String(box.x + offX - pad));
+    rect.setAttribute("y", String(box.y + offY - pad));
+    rect.setAttribute("width", String(box.width + pad * 2));
+    rect.setAttribute("height", String(box.height + pad * 2));
+    layer.appendChild(rect);
+    card.appendChild(layer);
   }
 
   function paintRatio() {
@@ -2253,6 +2347,7 @@
     const packed = {
       l: config.layout, s: config.symbol, p: config.palette, c: config.colors,
       x: config.complexity, n: config.name, t: config.style, r: config.ratio,
+      ss: config.symbolScale || undefined, so: config.symbolShift || undefined,
       b: config.bands || undefined, ad: config.adjust || undefined
     };
     return btoa(unescape(encodeURIComponent(JSON.stringify(packed)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -2267,6 +2362,8 @@
         layout: packed.l, symbol: packed.s, palette: packed.p, colors: packed.c,
         complexity: packed.x, name: packed.n, style: packed.t || "republic",
         ratio: packed.r || "3:2", bands: Array.isArray(packed.b) ? packed.b : null,
+        symbolScale: Number(packed.ss) || 1,
+        symbolShift: Array.isArray(packed.so) ? packed.so : [0, 0],
         adjust: Array.isArray(packed.ad) ? packed.ad : null
       };
       return validConfig(config) ? config : null;
@@ -2675,6 +2772,62 @@
     applyLayout(event.target.value);
   });
   els.symbol.addEventListener("change", (event) => applySymbol(event.target.value));
+  function setEmblem(key, value) {
+    if (key === "scale") state.config.symbolScale = value / 100;
+    else {
+      const shift = Array.isArray(state.config.symbolShift) ? state.config.symbolShift.slice() : [0, 0];
+      shift[key === "x" ? 0 : 1] = value;
+      state.config.symbolShift = shift;
+    }
+  }
+
+  els.emblemSliders.addEventListener("input", (event) => {
+    const input = event.target.closest("[data-emblem]");
+    if (!input) return;
+    setEmblem(input.dataset.emblem, Number(input.value));
+    const label = input.parentElement.querySelector(".band-value");
+    if (label) label.textContent = input.value + "%";
+    paintFlagOnly();
+    drawEmblemGrab();
+  });
+
+  els.emblemSliders.addEventListener("change", (event) => {
+    if (!event.target.closest("[data-emblem]")) return;
+    commitEdit();
+  });
+
+  let emblemDrag = null;
+
+  els.card.addEventListener("pointerdown", (event) => {
+    if (!event.target.closest(".emblem-grab rect")) return;
+    event.preventDefault();
+    emblemDrag = { startX: event.clientX, startY: event.clientY, shift: (state.config.symbolShift || [0, 0]).slice() };
+    event.target.setPointerCapture(event.pointerId);
+  });
+
+  els.card.addEventListener("pointermove", (event) => {
+    if (!emblemDrag) return;
+    event.preventDefault();
+    const svg = els.card.querySelector("svg");
+    const box = els.card.getBoundingClientRect();
+    const viewBox = (svg.getAttribute("viewBox") || "0 0 900 600").split(" ").map(Number);
+    const dxPercent = ((event.clientX - emblemDrag.startX) / box.width) * 100;
+    const dyPercent = ((event.clientY - emblemDrag.startY) / box.height) * 100;
+    state.config.symbolShift = [
+      Math.max(-45, Math.min(45, Math.round(emblemDrag.shift[0] + dxPercent))),
+      Math.max(-45, Math.min(45, Math.round(emblemDrag.shift[1] + dyPercent)))
+    ];
+    paintFlagOnly();
+    drawEmblemGrab();
+  });
+
+  els.card.addEventListener("pointerup", () => {
+    if (!emblemDrag) return;
+    emblemDrag = null;
+    paintEmblemControl();
+    commitEdit();
+  });
+
   els.bands.addEventListener("input", (event) => {
     const adjustInput = event.target.closest("[data-adjust]");
     if (adjustInput) {
