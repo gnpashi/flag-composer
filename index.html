@@ -123,6 +123,27 @@
 
   .flag-card svg { display: block; width: 100%; height: 100%; }
 
+  .flag-card .handles {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: crosshair;
+  }
+
+  .flag-card .handles circle {
+    fill: #ffffff;
+    stroke: #0e6ef5;
+    stroke-width: 2;
+    cursor: grab;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .flag-card .handles circle:active { cursor: grabbing; }
+
+  .flag-card.is-editing { box-shadow: var(--shadow), 0 0 0 2px var(--accent); }
+
   .flag-card.is-new { animation: flagIn 380ms var(--ease); }
 
   @keyframes flagIn {
@@ -821,6 +842,13 @@
       Generate Flag
     </button>
 
+    <button class="icon-btn" id="edit-toggle" type="button" aria-pressed="false" aria-label="Edit points" title="Edit points">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+    </button>
+    <button class="icon-btn" id="edit-reset" type="button" aria-label="Reset points" title="Reset points" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"></path><path d="M3 4v5h5"></path></svg>
+    </button>
+
     <button class="icon-btn fav" id="fav" type="button" aria-pressed="false" aria-label="Favourite this flag" title="Favourite">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 5.6a5.2 5.2 0 0 0-7.4 0L12 7l-1.4-1.4a5.2 5.2 0 1 0-7.4 7.4L12 21l8.8-8a5.2 5.2 0 0 0 0-7.4Z"></path></svg>
     </button>
@@ -1483,7 +1511,7 @@
         emblemOn = [colorsCurrent[0]];
         return { x: W * 0.36, y: H * 0.34, size: size * 0.92 };
       case "diagonal-stripes": emblemOn = [colorsCurrent[1]]; return { x: W / 2, y, size: size * 0.94 };
-      case "bend": emblemOn = [colorsCurrent[1]]; return { x: W * 0.66, y: H * 0.66, size: size * 0.8 };
+      case "bend": emblemOn = [colorsCurrent[0]]; return { x: W * 0.74, y: H * 0.3, size: size * 0.62 };
       case "quarters": emblemOn = [colorsCurrent[0]]; return { x: W * 0.25, y: H * 0.25, size: size * 0.66 };
       case "pall": emblemOn = [colorsCurrent[0]]; return { x: W * 0.74, y: H * 0.3, size: size * 0.6 };
       case "fly": emblemOn = [colorsCurrent[0]]; return { x: W * 0.26, y, size: size * 0.9 };
@@ -1497,7 +1525,7 @@
       }
       case "gyronny": emblemOn = [colorsCurrent[0]]; return { x: W * 0.22, y: H * 0.22, size: size * 0.5 };
       case "hoist-bands": emblemOn = [colorsCurrent[2] || colorsCurrent[1]]; return { x: W * 0.16, y, size: size * 0.5 };
-      case "bend-sinister": emblemOn = [colorsCurrent[1]]; return { x: W * 0.32, y: H * 0.32, size: size * 0.75 };
+      case "bend-sinister": emblemOn = [colorsCurrent[0]]; return { x: W * 0.26, y: H * 0.3, size: size * 0.62 };
       case "quarters-canton": emblemOn = [colorsCurrent[3] || colorsCurrent[1]]; return { x: W * 0.15, y: H * 0.21, size: size * 0.5 };
       case "rays": emblemOn = [colorsCurrent[2] || colorsCurrent[0]]; return { x: W / 2, y, size: size * 0.45 };
       case "cross-pale": emblemOn = [colorsCurrent[1]]; return { x: W * 0.72, y: H * 0.28, size: size * 0.55 };
@@ -1894,6 +1922,7 @@
   const HISTORY_LIMIT = 30;
 
   const state = {
+    editing: false,
     config: null,
     history: [],
     index: -1,
@@ -1943,6 +1972,8 @@
     lockDetail: document.getElementById("lock-detail"),
     lockName: document.getElementById("lock-name"),
     lockParts: document.getElementById("lock-parts"),
+    editToggle: document.getElementById("edit-toggle"),
+    editReset: document.getElementById("edit-reset"),
     toast: document.getElementById("toast")
   };
 
@@ -1996,6 +2027,8 @@
   function paint() {
     if (!state.config) return;
     els.card.innerHTML = buildFlag(state.config);
+    applyEdits();
+    if (state.editing) drawHandles();
     els.card.classList.remove("is-new");
     void els.card.offsetWidth;
     els.card.classList.add("is-new");
@@ -2250,6 +2283,7 @@
     const packed = {
       l: config.layout, s: config.symbol, p: config.palette, c: config.colors,
       x: config.complexity, n: config.name, t: config.style, r: config.ratio,
+      ed: config.edits || undefined,
       b: config.bands || undefined, ad: config.adjust || undefined
     };
     return btoa(unescape(encodeURIComponent(JSON.stringify(packed)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -2264,6 +2298,7 @@
         layout: packed.l, symbol: packed.s, palette: packed.p, colors: packed.c,
         complexity: packed.x, name: packed.n, style: packed.t || "republic",
         ratio: packed.r || "3:2", bands: Array.isArray(packed.b) ? packed.b : null,
+        edits: packed.ed && typeof packed.ed === "object" ? packed.ed : null,
         adjust: Array.isArray(packed.ad) ? packed.ad : null
       };
       return validConfig(config) ? config : null;
@@ -2461,6 +2496,11 @@
 
   /* ================================================================ actions */
   function generateNew() {
+    if (state.editing) {
+      state.editing = false;
+      els.editToggle.setAttribute("aria-pressed", "false");
+      clearHandles();
+    }
     const config = generateConfig(state.config, state.locks);
     state.config = config;
     pushHistory(config);
@@ -2521,6 +2561,153 @@
     save();
     warmPng();
   }
+
+  /* ================================================================ point editing
+     The generated SVG is the source. Each editable shape is addressed by its index among
+     rect/polygon/path elements, and the points the user drags are stored on the config as
+     "edits", so they survive history, favourites and share links. */
+
+  function editableShapes() {
+    const svg = els.card.querySelector("svg");
+    if (!svg) return [];
+    return Array.from(svg.querySelectorAll("rect, polygon, path"));
+  }
+
+  function shapePoints(el) {
+    const tag = el.tagName.toLowerCase();
+    if (tag === "rect") {
+      const x = Number(el.getAttribute("x") || 0);
+      const y = Number(el.getAttribute("y") || 0);
+      const w = Number(el.getAttribute("width") || 0);
+      const h = Number(el.getAttribute("height") || 0);
+      return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+    }
+    if (tag === "polygon") {
+      const raw = (el.getAttribute("points") || "").trim();
+      const nums = raw.split(/[\s,]+/).map(Number);
+      const out = [];
+      for (let i = 0; i + 1 < nums.length; i += 2) out.push([nums[i], nums[i + 1]]);
+      return out;
+    }
+    // Only straight-line paths can be edited point by point.
+    const d = el.getAttribute("d") || "";
+    if (!d || /[aAcCqQsStT]/.test(d)) return null;
+    const nums = d.match(/-?\d*\.?\d+/g);
+    if (!nums) return null;
+    const out = [];
+    for (let i = 0; i + 1 < nums.length; i += 2) out.push([Number(nums[i]), Number(nums[i + 1])]);
+    return out;
+  }
+
+  function applyEdits() {
+    const edits = state.config && state.config.edits;
+    if (!edits) return;
+    const shapes = editableShapes();
+    Object.keys(edits).forEach((key) => {
+      const el = shapes[Number(key)];
+      const points = edits[key];
+      if (!el || !Array.isArray(points) || points.length < 3) return;
+      const polygon = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+      polygon.setAttribute("points", points.map((pt) => pt.join(",")).join(" "));
+      polygon.setAttribute("fill", el.getAttribute("fill") || "none");
+      if (el.getAttribute("stroke")) polygon.setAttribute("stroke", el.getAttribute("stroke"));
+      if (el.getAttribute("stroke-width")) polygon.setAttribute("stroke-width", el.getAttribute("stroke-width"));
+      el.replaceWith(polygon);
+    });
+  }
+
+  function clearHandles() {
+    const layer = els.card.querySelector(".handles");
+    if (layer) layer.remove();
+    els.card.classList.remove("is-editing");
+  }
+
+  function drawHandles() {
+    clearHandles();
+    if (!state.editing) return;
+    const svg = els.card.querySelector("svg");
+    if (!svg) return;
+    const viewBox = svg.getAttribute("viewBox").split(" ").map(Number);
+    const layer = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    layer.setAttribute("class", "handles");
+    layer.setAttribute("viewBox", viewBox.join(" "));
+    layer.setAttribute("preserveAspectRatio", "none");
+    els.card.appendChild(layer);
+    els.card.classList.add("is-editing");
+
+    const shapes = editableShapes();
+    shapes.forEach((el, index) => {
+      const points = shapePoints(el);
+      if (!points || points.length < 3) return;
+      points.forEach(([x, y], pointIndex) => {
+        const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        dot.setAttribute("cx", x);
+        dot.setAttribute("cy", y);
+        dot.setAttribute("r", String(Math.max(3, viewBox[2] * 0.014)));
+        dot.dataset.shape = String(index);
+        dot.dataset.point = String(pointIndex);
+        layer.appendChild(dot);
+      });
+    });
+    els.editReset.hidden = !(state.config.edits && Object.keys(state.config.edits).length);
+  }
+
+  function pointerToSvg(event) {
+    const svg = els.card.querySelector("svg");
+    const ctm = svg.getScreenCTM();
+    if (!ctm) return [0, 0];
+    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(ctm.inverse());
+    return [point.x, point.y];
+  }
+
+  let dragState = null;
+
+  function onHandleDown(event) {
+    const handle = event.target.closest("circle[data-shape]");
+    if (!handle) return;
+    event.preventDefault();
+    const shapeIndex = Number(handle.dataset.shape);
+    const shapes = editableShapes();
+    const points = (state.config.edits && state.config.edits[shapeIndex])
+      ? state.config.edits[shapeIndex].map((pt) => pt.slice())
+      : shapePoints(shapes[shapeIndex]);
+    if (!points) return;
+    dragState = { shapeIndex, pointIndex: Number(handle.dataset.point), points };
+    handle.setPointerCapture(event.pointerId);
+  }
+
+  function onHandleMove(event) {
+    if (!dragState) return;
+    event.preventDefault();
+    const [x, y] = pointerToSvg(event);
+    dragState.points[dragState.pointIndex] = [Math.round(x), Math.round(y)];
+    if (!state.config.edits) state.config.edits = {};
+    state.config.edits[dragState.shapeIndex] = dragState.points.map((pt) => pt.slice());
+    // Repaint the flag and the handles without touching the panel.
+    els.card.innerHTML = buildFlag(state.config);
+    applyEdits();
+    drawHandles();
+  }
+
+  function onHandleUp() {
+    if (!dragState) return;
+    dragState = null;
+    commitEdit();
+  }
+
+  els.editToggle.addEventListener("click", () => {
+    state.editing = !state.editing;
+    els.editToggle.setAttribute("aria-pressed", state.editing ? "true" : "false");
+    if (state.editing) drawHandles();
+    else clearHandles();
+  });
+
+  els.editReset.addEventListener("click", () => {
+    state.config.edits = null;
+    state.editing = false;
+    els.editToggle.setAttribute("aria-pressed", "false");
+    commitEdit();
+  });
 
   /* ================================================================ wiring */
   function fillSelects() {
@@ -2806,6 +2993,11 @@
     const text = (event.clipboardData || window.clipboardData).getData("text");
     document.execCommand("insertText", false, text.replace(/s+/g, " "));
   });
+
+  els.card.addEventListener("pointerdown", onHandleDown);
+  els.card.addEventListener("pointermove", onHandleMove);
+  els.card.addEventListener("pointerup", onHandleUp);
+  els.card.addEventListener("pointercancel", onHandleUp);
 
   els.lockLayout.addEventListener("click", () => toggleLock("layout"));
   els.lockColors.addEventListener("click", () => toggleLock("colors"));

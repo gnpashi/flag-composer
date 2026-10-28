@@ -19,6 +19,7 @@ build step, no network calls.
   is actually behind them, and a flag never repeats a colour.
 - **Seven ratios** — 2:1, 4:3, 3:2, 1:1, 3:4, 2:3, 1:2. Every layout, emblem and export follows the chosen shape.
 - **Locks** for layout, colours, symbol, ratio and detail: unlocked properties regenerate around them.
+- **Point editor**: the pen button turns the flag into draggable SVG nodes (rectangles, polygons and straight-line paths); edits are stored on the flag and travel in share links. Curved paths, circles and lines stay as generated.
 - **One scroll**: the page is the only scrolling surface — palettes wrap instead of scrolling sideways.
 - **History** of the last 30 flags with previous/next, and a favourites gallery stored in
   `localStorage` that restores every setting.
