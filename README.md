@@ -5,7 +5,9 @@ build step, no network calls.
 
 ## What it does
 
-- **17 layouts**: horizontal and vertical stripe sets, diagonal split and diagonal stripes,
+- **17 layouts** grouped in the picker as Horizontal (1/2 – 1/5), Vertical (1/2 – 1/4) and Other —
+  every stripe flag also exposes a size slider per part, so 1/3 can become 3:1:2;
+  diagonal split and diagonal stripes,
   Nordic and centred crosses, canton, chevron, hoist triangle, central disc, bicolor with
   emblem, saltire.
 - **29 emblems** drawn as SVG: star, star cluster, sun, crescent, crescent-and-star, disc,

@@ -42,7 +42,8 @@
     -webkit-font-smoothing: antialiased;
     display: flex;
     flex-direction: column;
-    min-height: 100dvh;
+    height: 100dvh;
+    overflow: hidden;
   }
 
   button, select, input { font: inherit; color: inherit; }
@@ -98,7 +99,7 @@
 
   /* ---------------------------------------------------------------- stage */
   .stage {
-    flex: 1;
+    flex: 0 0 auto;
     min-height: 0;
     display: flex;
     flex-direction: column;
@@ -170,6 +171,10 @@
     background: color-mix(in srgb, var(--paper) 86%, transparent);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 14px clamp(14px, 4vw, 32px) calc(84px + env(safe-area-inset-bottom, 0px));
   }
 
@@ -178,7 +183,8 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1.35fr);
     grid-template-areas:
       "layout symbol palette palette"
-      "colours ratio complexity complexity";
+      "colours ratio complexity complexity"
+      "bands bands bands bands";
     gap: 12px;
     max-width: 1040px;
     margin: 0 auto 12px;
@@ -189,6 +195,19 @@
   .control-palette { grid-area: palette; }
   .control-colours { grid-area: colours; }
   .control-ratio { grid-area: ratio; }
+  .control-bands { grid-area: bands; }
+  .control-bands[hidden] { display: none; }
+
+  .bands { display: flex; gap: 6px; align-items: flex-end; }
+  .band { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .band input {
+    width: 100%;
+    height: 26px;
+    accent-color: var(--accent);
+    background: transparent;
+  }
+  .band-dot { width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.15); }
+  .band-value { font-size: 11px; font-weight: 700; color: var(--ink-soft); }
   .control-complexity { grid-area: complexity; }
 
   .control { min-width: 0; }
@@ -500,7 +519,8 @@
         "layout symbol"
         "palette palette"
         "colours ratio"
-        "complexity complexity";
+        "complexity complexity"
+        "bands bands";
       gap: 10px;
     }
     select { height: 38px; font-size: 13px; }
@@ -587,6 +607,11 @@
     <div class="control control-ratio">
       <div class="control-head"><label id="ratio-label">Ratio</label></div>
       <div class="segmented" id="ratio" role="group" aria-labelledby="ratio-label"></div>
+    </div>
+
+    <div class="control control-bands" id="bands-control" hidden>
+      <div class="control-head"><label id="bands-label">Part sizes</label></div>
+      <div class="bands" id="bands" role="group" aria-labelledby="bands-label"></div>
     </div>
 
     <div class="control control-complexity">
@@ -727,13 +752,13 @@
 
   /* ================================================================ layouts */
   const LAYOUTS = [
-    { id: "h2", name: "Horizontal (2)", stripes: "h", count: 2, weight: 12 },
-    { id: "h3", name: "Horizontal (3)", stripes: "h", count: 3, weight: 14 },
-    { id: "h4", name: "Horizontal (4)", stripes: "h", count: 4, weight: 7 },
-    { id: "h5", name: "Horizontal (5)", stripes: "h", count: 5, weight: 5 },
-    { id: "v2", name: "Vertical (2)", stripes: "v", count: 2, weight: 9 },
-    { id: "v3", name: "Vertical (3)", stripes: "v", count: 3, weight: 12 },
-    { id: "v4", name: "Vertical (4)", stripes: "v", count: 4, weight: 6 },
+    { id: "h2", name: "Horizontal (1/2)", stripes: "h", count: 2, weight: 12, group: "h" },
+    { id: "h3", name: "Horizontal (1/3)", stripes: "h", count: 3, weight: 14, group: "h" },
+    { id: "h4", name: "Horizontal (1/4)", stripes: "h", count: 4, weight: 7, group: "h" },
+    { id: "h5", name: "Horizontal (1/5)", stripes: "h", count: 5, weight: 5, group: "h" },
+    { id: "v2", name: "Vertical (1/2)", stripes: "v", count: 2, weight: 9, group: "v" },
+    { id: "v3", name: "Vertical (1/3)", stripes: "v", count: 3, weight: 12, group: "v" },
+    { id: "v4", name: "Vertical (1/4)", stripes: "v", count: 4, weight: 6, group: "v" },
     { id: "diagonal", name: "Diagonal split", weight: 8 },
     { id: "diagonal-stripes", name: "Diagonal stripes", weight: 6 },
     { id: "nordic", name: "Nordic cross", weight: 10 },
@@ -829,6 +854,9 @@
   };
 
   const MIN = () => Math.min(W, H);
+  let configBands = null; // per-stripe weights, when the user has set them
+  let stripeBands = [];   // filled while drawing stripe layouts
+  let emblemOn = [];      // the colours the emblem actually sits on
 
   /* Hairlines hugging both sides of a cross bar. */
   function outlineBars(centre, bar, colour, offset, direction) {
@@ -840,15 +868,19 @@
   }
 
   function stripes(layout, colors, detail) {
-    const ratios = pick(STRIPE_RATIOS[layout.count] || [[1, 1, 1, 1, 1]]);
+    const custom = Array.isArray(configBands) && configBands.length === layout.count
+      && configBands.every((band) => Number(band) >= 1);
+    const ratios = custom ? configBands.map(Number) : pick(STRIPE_RATIOS[layout.count] || [[1, 1, 1, 1, 1]]);
     const total = ratios.reduce((a, b) => a + b, 0);
     const shapes = [];
     const edges = [];
+    stripeBands = [];
     let offset = 0;
     ratios.forEach((ratio, index) => {
       const size = (layout.stripes === "h" ? H : W) * (ratio / total);
       if (layout.stripes === "h") shapes.push(rect(0, offset, W, Math.ceil(size), colors[index % colors.length]));
       else shapes.push(rect(offset, 0, Math.ceil(size), H, colors[index % colors.length]));
+      stripeBands.push({ start: offset, end: offset + size, colour: colors[index % colors.length] });
       offset += size;
       if (index < ratios.length - 1) edges.push(offset);
     });
@@ -1053,19 +1085,45 @@
   function symbolAnchor(layoutId) {
     const size = MIN() * 0.35;
     const y = H / 2;
+
+    // Stripes: the largest band, centred, so the emblem never straddles two colours.
+    if (/^[hv][0-9]$/.test(layoutId) && stripeBands.length) {
+      const band = stripeBands.slice().sort((a, b) => (b.end - b.start) - (a.end - a.start))[0];
+      const span = band.end - band.start;
+      const centre = (band.start + band.end) / 2;
+      const fit = Math.min(size, span * 0.66);
+      emblemOn = [band.colour];
+      return layoutId[0] === "h" ? { x: W / 2, y: centre, size: fit } : { x: centre, y, size: fit };
+    }
+
     switch (layoutId) {
-      case "canton": return { x: W * 0.18, y: H * 0.23, size: size * 0.72 };
-      case "hoist": return { x: W * 0.66, y, size: size * 1.05 };
-      case "nordic": return { x: W * 0.68, y, size: size * 1.0 };
-      case "chevron": return { x: W * 0.68, y, size: size * 0.98 };
-      case "saltire": return { x: W / 2, y, size: size * 0.93 };
-      default: return { x: W / 2, y, size };
+      case "canton": emblemOn = [colorsCurrent[1]]; return { x: W * 0.18, y: H * 0.23, size: size * 0.72 };
+      case "hoist": emblemOn = [colorsCurrent[0]]; return { x: W * 0.66, y, size: size * 1.05 };
+      case "nordic": emblemOn = [colorsCurrent[1]]; return { x: W * 0.68, y, size: size * 1.0 };
+      case "cross": emblemOn = [colorsCurrent[1]]; return { x: W / 2, y, size };
+      case "chevron": emblemOn = [colorsCurrent[0]]; return { x: W * 0.68, y, size: size * 0.98 };
+      case "saltire": emblemOn = [colorsCurrent[1]]; return { x: W / 2, y, size: size * 0.93 };
+      case "circle": emblemOn = [colorsCurrent[1]]; return { x: W / 2, y, size };
+      case "bicolor": {
+        const c3 = colorsCurrent[2];
+        const disc = colorsCurrent.indexOf(c3) !== -1 ? c3 : (colorsCurrent.find((c) => luminance(c) > 0.6) || c3);
+        emblemOn = [disc === colorsCurrent[0] ? colorsCurrent[1] : disc];
+        return { x: W / 2, y, size };
+      }
+      case "diagonal":
+        // Tucked into the upper triangle rather than sitting on the split.
+        emblemOn = [colorsCurrent[0]];
+        return { x: W * 0.36, y: H * 0.34, size: size * 0.92 };
+      case "diagonal-stripes": emblemOn = [colorsCurrent[1]]; return { x: W / 2, y, size: size * 0.94 };
+      default: emblemOn = [colorsCurrent[0]]; return { x: W / 2, y, size };
     }
   }
 
   /* ================================================================ flag body */
   function buildFlag(config) {
     const { layout, colors, symbol, complexity } = config;
+    colorsCurrent = colors;
+    configBands = Array.isArray(config.bands) ? config.bands : null;
     const ratio = ratioFor(config.ratio);
     H = Math.round((W * ratio.h) / ratio.w);
     const [c1, c2, c3, c4] = colors;
@@ -1179,7 +1237,7 @@
 
     if (symbol && symbol !== "none") {
       const anchor = symbolAnchor(layout);
-      const symbolColor = pickSymbolColor(colors, layout);
+      const symbolColor = pickSymbolColor(colors);
       const scale = layout === "canton" ? 0.7 : 1;
       markup += drawSymbol(symbol, anchor.x, anchor.y, anchor.size * scale, symbolColor, detail);
     }
@@ -1200,28 +1258,17 @@
     return out;
   }
 
-  function backdropFor(layout, colors) {
-    // Whatever the emblem actually sits on - a canton, a bar, or a disc over the field.
-    if (layout === "canton") return colors[1];
-    if (layout === "circle") return colors[1];
-    if (layout === "saltire") return colors[1];
-    if (layout === "cross" || layout === "nordic") return colors[1];
-    if (layout === "bicolor") {
-      const c3 = colors[2];
-      const disc = colors.indexOf(c3) !== -1 ? c3 : (colors.find((c) => luminance(c) > 0.6) || c3);
-      return disc === colors[0] ? colors[1] : disc;
-    }
-    return colors[0];
-  }
+  let colorsCurrent = [];
 
-  function pickSymbolColor(colors, layout) {
-    // The emblem must read against whatever sits underneath it, and must never be that colour.
-    const behind = backdropFor(layout, colors);
+  function pickSymbolColor(colors) {
+    // Readable on the surface under it, and never the same colour as that surface.
+    const behinds = emblemOn.length ? emblemOn : [colors[0]];
+    const score = (colour) => Math.min(...behinds.map((behind) => contrast(colour, behind)));
     const candidates = colors
-      .filter((c) => c !== behind && contrast(c, behind) >= 2.6)
-      .sort((a, b) => contrast(b, behind) - contrast(a, behind));
-    if (candidates.length) return candidates[0];
-    return luminance(behind) > 0.5 ? "#14130f" : "#f7f4ea";
+      .filter((colour) => behinds.indexOf(colour) === -1)
+      .sort((a, b) => score(b) - score(a));
+    if (candidates.length && score(candidates[0]) >= 2.6) return candidates[0];
+    return luminance(behinds[0]) > 0.5 ? "#14130f" : "#f7f4ea";
   }
 
   function paletteFor(id) {
@@ -1263,6 +1310,10 @@
 
     const spec = LAYOUTS.find((l) => l.id === layout);
     const needed = spec && spec.count ? Math.min(4, spec.count) : (chance(0.5) ? 3 : 4);
+    // Every new stripe flag gets its own proportions; other layouts carry none.
+    const bands = spec && spec.count
+      ? pick(STRIPE_RATIOS[spec.count] || [[1, 1]]).slice(0, spec.count)
+      : null;
     const colors = locks.colors && current ? current.colors.slice() : arrangeColors(paletteFor(palette), needed);
 
     return {
@@ -1271,7 +1322,9 @@
       symbol,
       // The ratio is yours to choose and never changes on Generate: a new shape would
       // reflow the screen under the cursor.
-      ratio: current && current.ratio ? current.ratio : pick(["3:2", "3:2", "3:2", "2:1", "1:1", "2:3", "1:2"]),
+      ratio: current && current.ratio ? current.ratio
+        : pick(["3:2", "3:2", "3:2", "2:1", "1:1", "2:3", "1:2"]),
+      bands,
       complexity: Math.round(complexity),
       colors,
       name: keepName ? keepName.name : makeName(),
@@ -1302,6 +1355,8 @@
     colors: document.getElementById("colors"),
     complexity: document.getElementById("complexity"),
     ratio: document.getElementById("ratio"),
+    bands: document.getElementById("bands"),
+    bandsControl: document.getElementById("bands-control"),
     generate: document.getElementById("generate"),
     prev: document.getElementById("prev"),
     next: document.getElementById("next"),
@@ -1355,11 +1410,10 @@
     const availWidth = stage.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     // Everything above and below the flag is already on screen: whatever is left is the flag's.
     const actions = document.querySelector(".actions");
-    // The flag keeps the top of the screen: half the viewport at most, and never more room
-    // than the header, the name and the pinned Generate bar leave behind.
+    // The flag keeps a steady share of the screen; the settings scroll in whatever is left.
     const chrome = (top ? top.offsetHeight : 0) + (actions ? actions.offsetHeight : 0)
       + (country ? country.offsetHeight : 0) + 34;
-    const availHeight = Math.max(150, Math.min(window.innerHeight * 0.5, window.innerHeight - chrome));
+    const availHeight = Math.max(120, Math.min(window.innerHeight * 0.44, window.innerHeight - chrome));
 
     const ratio = ratioValue(state.config.ratio);
     const width = Math.max(160, Math.round(Math.min(920, availWidth, availHeight * ratio)));
@@ -1383,6 +1437,7 @@
     els.symbol.value = state.config.symbol;
     paintComplexity();
     paintRatio();
+    paintBands();
 
     paintPalettes();
     paintColors();
@@ -1404,6 +1459,26 @@
     if (value < 60) return 1;
     if (value < 86) return 2;
     return 3;
+  }
+
+  function paintBands() {
+    const spec = LAYOUTS.find((l) => l.id === state.config.layout);
+    if (!spec || !spec.count) {
+      els.bandsControl.hidden = true;
+      return;
+    }
+    els.bandsControl.hidden = false;
+    const bands = state.config.bands && state.config.bands.length === spec.count
+      ? state.config.bands
+      : Array.from({ length: spec.count }, () => 1);
+    els.bands.innerHTML = bands.map((value, index) => {
+      const colour = state.config.colors[index % state.config.colors.length];
+      return '<label class="band" title="Part ' + (index + 1) + '">' +
+        '<span class="band-dot" style="background:' + colour + '"></span>' +
+        '<input type="range" min="1" max="4" step="1" value="' + value + '" data-band="' + index + '" aria-label="Part ' + (index + 1) + ' size">' +
+        '<span class="band-value">' + value + '</span>' +
+        '</label>';
+    }).join("");
   }
 
   function paintRatio() {
@@ -1524,7 +1599,7 @@
     } catch (error) { /* ignore */ }
   }
 
-  const configKey = (config) => [config.layout, config.symbol, config.palette, config.colors.join(""), config.name, config.ratio].join("|");
+  const configKey = (config) => [config.layout, config.symbol, config.palette, config.colors.join(""), config.name, config.ratio, (config.bands || []).join("-")].join("|");
   const isFavourite = (config) => !!config && state.favourites.some((f) => configKey(f) === configKey(config));
 
   function toggleFavourite() {
@@ -1544,7 +1619,8 @@
   function encodeConfig(config) {
     const packed = {
       l: config.layout, s: config.symbol, p: config.palette, c: config.colors,
-      x: config.complexity, n: config.name, t: config.style, r: config.ratio
+      x: config.complexity, n: config.name, t: config.style, r: config.ratio,
+      b: config.bands || undefined
     };
     return btoa(unescape(encodeURIComponent(JSON.stringify(packed)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   }
@@ -1557,7 +1633,7 @@
       const config = {
         layout: packed.l, symbol: packed.s, palette: packed.p, colors: packed.c,
         complexity: packed.x, name: packed.n, style: packed.t || "republic",
-        ratio: packed.r || "3:2"
+        ratio: packed.r || "3:2", bands: Array.isArray(packed.b) ? packed.b : null
       };
       return validConfig(config) ? config : null;
     } catch (error) {
@@ -1804,7 +1880,13 @@
 
   /* ================================================================ wiring */
   function fillSelects() {
-    els.layout.innerHTML = LAYOUTS.map((l) => `<option value="${l.id}">${l.name}</option>`).join("");
+    const group = (id, label) => LAYOUTS
+      .filter((l) => (l.group || "other") === id)
+      .map((l) => `<option value="${l.id}">${l.name}</option>`).join("");
+    els.layout.innerHTML =
+      `<optgroup label="Horizontal stripes">${group("h")}</optgroup>` +
+      `<optgroup label="Vertical stripes">${group("v")}</optgroup>` +
+      `<optgroup label="Other layouts">${group("other")}</optgroup>`;
     els.symbol.innerHTML = SYMBOLS.map((s) => `<option value="${s.id}">${s.name}</option>`).join("");
   }
 
@@ -1832,6 +1914,17 @@
 
   els.layout.addEventListener("change", (event) => applyLayout(event.target.value));
   els.symbol.addEventListener("change", (event) => applySymbol(event.target.value));
+  els.bands.addEventListener("input", (event) => {
+    const input = event.target.closest("[data-band]");
+    if (!input) return;
+    const index = Number(input.dataset.band);
+    const next = (state.config.bands || []).slice();
+    while (next.length < index + 1) next.push(1);
+    next[index] = Number(input.value);
+    state.config.bands = next;
+    commitEdit();
+  });
+
   els.ratio.addEventListener("click", (event) => {
     const button = event.target.closest("[data-ratio]");
     if (!button) return;
