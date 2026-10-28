@@ -5,7 +5,7 @@ build step, no network calls.
 
 ## What it does
 
-- **25 layouts** grouped in the picker as Horizontal (1/2 – 1/5), Vertical (1/2 – 1/4) and Other —
+- **26 layouts** grouped in the picker as Horizontal (2–5), Vertical (2–5) and Other —
   every stripe flag also exposes a size slider per part, so 1/3 can become 3:1:2;
   diagonal split and diagonal stripes, diagonal band, quarters, Y-pall, fly triangle,
   wide centre pale, inset border, cross and canton, gyronny, Nordic and centred crosses,

@@ -184,9 +184,9 @@
     grid-template-areas:
       "layout symbol"
       "bands bands"
-      "palette palette"
       "ratio ratio"
       "colours colours"
+      "palette palette"
       "complexity complexity";
     gap: 12px;
     max-width: 1040px;
@@ -301,13 +301,16 @@
 
   .color-slot {
     position: relative;
-    flex: 1;
-    aspect-ratio: 1.6 / 1;
+    flex: 1 1 0;
+    min-width: 0;
+    height: 46px;
     border-radius: 10px;
     border: 1px solid var(--line);
     overflow: hidden;
     cursor: pointer;
   }
+
+  @media (max-width: 430px) { .color-slot { height: 40px; } }
 
   .color-slot input {
     position: absolute;
@@ -521,9 +524,9 @@
       grid-template-areas:
         "layout symbol"
         "bands bands"
-        "palette palette"
         "ratio ratio"
         "colours colours"
+        "palette palette"
         "complexity complexity";
       gap: 10px;
     }
@@ -595,12 +598,12 @@
       <select id="symbol"></select>
     </div>
 
-    <div class="control control-palette">
+    <div class="control control-bands" id="bands-control" hidden>
       <div class="control-head">
-        <label id="palette-label">Palette</label>
-        <button class="lock" id="lock-colors" type="button" aria-pressed="false" aria-label="Lock colours" title="Lock colours"></button>
+        <label id="bands-label">Part sizes</label>
+        <button class="lock" id="lock-parts" type="button" aria-pressed="false" aria-label="Lock part sizes" title="Lock part sizes"></button>
       </div>
-      <div class="palette-row" id="palettes" role="group" aria-labelledby="palette-label"></div>
+      <div class="bands" id="bands" role="group" aria-labelledby="bands-label"></div>
     </div>
 
     <div class="control control-ratio">
@@ -613,12 +616,12 @@
       <div class="colors" id="colors" role="group" aria-labelledby="colors-label"></div>
     </div>
 
-    <div class="control control-bands" id="bands-control" hidden>
+    <div class="control control-palette">
       <div class="control-head">
-        <label id="bands-label">Part sizes</label>
-        <button class="lock" id="lock-parts" type="button" aria-pressed="false" aria-label="Lock part sizes" title="Lock part sizes"></button>
+        <label id="palette-label">Palette</label>
+        <button class="lock" id="lock-colors" type="button" aria-pressed="false" aria-label="Lock colours" title="Lock colours"></button>
       </div>
-      <div class="bands" id="bands" role="group" aria-labelledby="bands-label"></div>
+      <div class="palette-row" id="palettes" role="group" aria-labelledby="palette-label"></div>
     </div>
 
     <div class="control control-complexity">
@@ -766,6 +769,7 @@
     { id: "v2", name: "Vertical (2)", stripes: "v", count: 2, weight: 9, group: "v" },
     { id: "v3", name: "Vertical (3)", stripes: "v", count: 3, weight: 12, group: "v" },
     { id: "v4", name: "Vertical (4)", stripes: "v", count: 4, weight: 6, group: "v" },
+    { id: "v5", name: "Vertical (5)", stripes: "v", count: 5, weight: 4, group: "v" },
     { id: "diagonal", name: "Diagonal split", weight: 8 },
     { id: "diagonal-stripes", name: "Diagonal stripes", weight: 6 },
     { id: "nordic", name: "Nordic cross", weight: 10 },
@@ -1156,7 +1160,7 @@
 
     switch (layout) {
       case "h2": case "h3": case "h4": case "h5":
-      case "v2": case "v3": case "v4": {
+      case "v2": case "v3": case "v4": case "v5": {
         const spec = LAYOUTS.find((l) => l.id === layout);
         shapes = stripes(spec, colors, detail);
         break;
@@ -1323,8 +1327,10 @@
         shapes.push(`<g clip-path="url(#${clip})">${wedgesMarkup}</g>`);
         break;
       }
-      default:
-        shapes = [rect(0, 0, W, H, c1)];
+      default: {
+        const spec = LAYOUTS.find((l) => l.id === layout);
+        shapes = spec && spec.count ? stripes(spec, colors, detail) : [rect(0, 0, W, H, c1)];
+      }
     }
 
     let markup = shapes.join("");
