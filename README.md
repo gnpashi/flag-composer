@@ -17,7 +17,7 @@ build step, no network calls.
 - **39 palettes**, picked from a dropdown, built the way real flags are: one field, one metal, distinct accents — plus
   a few that no real ministry would approve (Neon Marsh, Rose Quartz, Sakura, Volcanic). Adjacent regions are checked for contrast, emblems are coloured against whatever
   is actually behind them, and a flag never repeats a colour.
-- **Five ratios** — 2:1, 3:2, 1:1, 2:3, 1:2. Every layout, emblem and export follows the chosen shape.
+- **Seven ratios** — 2:1, 4:3, 3:2, 1:1, 3:4, 2:3, 1:2. Every layout, emblem and export follows the chosen shape.
 - **Locks** for layout, colours, symbol, ratio and detail: unlocked properties regenerate around them.
 - **One scroll**: the page is the only scrolling surface — palettes wrap instead of scrolling sideways.
 - **History** of the last 30 flags with previous/next, and a favourites gallery stored in
