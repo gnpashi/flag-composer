@@ -830,17 +830,51 @@
 
   const MIN = () => Math.min(W, H);
 
-  function stripes(layout, colors) {
+  /* Hairlines hugging both sides of a cross bar. */
+  function outlineBars(centre, bar, colour, offset, direction) {
+    const width = Math.max(2, Math.round(MIN() * 0.012));
+    const gap = offset + width;
+    return [centre - gap, centre + gap].map((position) => (direction === "v"
+      ? rect(Math.round(position - width / 2), 0, width, H, colour)
+      : rect(0, Math.round(position - width / 2), W, width, colour)));
+  }
+
+  function stripes(layout, colors, detail) {
     const ratios = pick(STRIPE_RATIOS[layout.count] || [[1, 1, 1, 1, 1]]);
     const total = ratios.reduce((a, b) => a + b, 0);
     const shapes = [];
+    const edges = [];
     let offset = 0;
     ratios.forEach((ratio, index) => {
       const size = (layout.stripes === "h" ? H : W) * (ratio / total);
       if (layout.stripes === "h") shapes.push(rect(0, offset, W, Math.ceil(size), colors[index % colors.length]));
       else shapes.push(rect(offset, 0, Math.ceil(size), H, colors[index % colors.length]));
       offset += size;
+      if (index < ratios.length - 1) edges.push(offset);
     });
+    // Fimbriation: a hairline where two fields meet, then a second, finer one.
+    const accent = colors[colors.length - 1] || colors[0];
+    const metal = colors.find((c) => luminance(c) > 0.62) || accent;
+    const ink = luminance(colors[0]) > 0.55 ? accent : metal;
+    if (detail > 30) {
+      edges.forEach((edge) => {
+        const width = Math.max(4, Math.round(MIN() * 0.014));
+        shapes.push(layout.stripes === "h"
+          ? rect(0, Math.round(edge - width / 2), W, width, ink)
+          : rect(Math.round(edge - width / 2), 0, width, H, ink));
+      });
+    }
+    if (detail > 60) {
+      edges.forEach((edge) => {
+        const width = Math.max(2, Math.round(MIN() * 0.006));
+        const gap = Math.max(6, Math.round(MIN() * 0.03));
+        [-gap, gap].forEach((shift) => {
+          shapes.push(layout.stripes === "h"
+            ? rect(0, Math.round(edge + shift - width / 2), W, width, ink)
+            : rect(Math.round(edge + shift - width / 2), 0, width, H, ink));
+        });
+      });
+    }
     return shapes;
   }
 
@@ -862,7 +896,7 @@
       case "star":
         return `<path d="${starPath(cx, cy, s * 0.5, 5)}" fill="${color}"/>`;
       case "stars": {
-        const count = complexity > 55 ? 5 : 3;
+        const count = complexity > 60 ? 5 : 3;
         let out = "";
         for (let i = 0; i < count; i += 1) {
           const angle = (Math.PI * 2 * i) / count - Math.PI / 2;
@@ -872,7 +906,7 @@
         return out;
       }
       case "sun": {
-        const rays = complexity > 55 ? 16 : 12;
+        const rays = complexity > 60 ? 16 : 12;
         let out = `<circle cx="${cx}" cy="${cy}" r="${s * 0.24}" fill="${color}"/>`;
         for (let i = 0; i < rays; i += 1) {
           const angle = (Math.PI * 2 * i) / rays;
@@ -913,7 +947,7 @@
       }
       case "flower": {
         let out = "";
-        const petals = complexity > 50 ? 8 : 6;
+        const petals = complexity > 60 ? 8 : 6;
         for (let i = 0; i < petals; i += 1) {
           const angle = (Math.PI * 2 * i) / petals;
           out += `<ellipse cx="${(cx + Math.cos(angle) * s * 0.22).toFixed(1)}" cy="${(cy + Math.sin(angle) * s * 0.22).toFixed(1)}" rx="${(s * 0.13).toFixed(1)}" ry="${(s * 0.2).toFixed(1)}" transform="rotate(${(angle * 180) / Math.PI + 90} ${(cx + Math.cos(angle) * s * 0.22).toFixed(1)} ${(cy + Math.sin(angle) * s * 0.22).toFixed(1)})" fill="${color}"/>`;
@@ -952,7 +986,7 @@
           `<line x1="${cx}" y1="${cy - s * 0.22}" x2="${cx}" y2="${cy + s * 0.3}" stroke="rgba(0,0,0,0.25)" stroke-width="${(s * 0.045).toFixed(1)}"/>`;
       case "gear": {
         let out = `<circle cx="${cx}" cy="${cy}" r="${s * 0.3}" fill="none" stroke="${color}" stroke-width="${(s * 0.1).toFixed(1)}"/>`;
-        const teeth = complexity > 55 ? 10 : 8;
+        const teeth = complexity > 60 ? 10 : 8;
         for (let i = 0; i < teeth; i += 1) {
           const angle = (360 / teeth) * i;
           out += `<rect x="${cx - s * 0.05}" y="${cy - s * 0.47}" width="${s * 0.1}" height="${s * 0.15}" fill="${color}" transform="rotate(${angle} ${cx} ${cy})"/>`;
@@ -1042,15 +1076,25 @@
       case "h2": case "h3": case "h4": case "h5":
       case "v2": case "v3": case "v4": {
         const spec = LAYOUTS.find((l) => l.id === layout);
-        shapes = stripes(spec, colors);
+        shapes = stripes(spec, colors, detail);
         break;
       }
-      case "diagonal":
+      case "diagonal": {
         shapes = [poly([[0, 0], [W, 0], [0, H]], c1), poly([[W, 0], [W, H], [0, H]], c2)];
+        if (detail > 30) {
+          // A fimbriation band riding the split, the way Italy's neighbours do it.
+          const band = Math.max(6, Math.round(MIN() * 0.03));
+          shapes.push(`<line x1="${W}" y1="0" x2="0" y2="${H}" stroke="${c3 || c1}" stroke-width="${band}"/>`);
+        }
+        if (detail > 60) {
+          const band = Math.max(3, Math.round(MIN() * 0.012));
+          shapes.push(`<line x1="${W}" y1="0" x2="0" y2="${H}" stroke="${c4 || c2}" stroke-width="${band}"/>`);
+        }
         break;
+      }
       case "diagonal-stripes": {
         shapes = [rect(0, 0, W, H, c1)];
-        const bands = detail > 55 ? 4 : 3;
+        const bands = detail > 60 ? 5 : (detail > 30 ? 4 : 3);
         for (let i = 0; i < bands; i += 1) {
           const offset = -W + i * (W / (bands - 0.4));
           shapes.push(`<path d="M ${offset} ${H} L ${offset + W * 0.28} ${H} L ${offset + W * 0.28 + H} 0 L ${offset + H} 0 Z" fill="${i % 2 === 0 ? c2 : c3}"/>`);
@@ -1061,45 +1105,52 @@
         const bar = Math.round(MIN() * 0.16);
         const x = W * 0.34;
         shapes = [rect(0, 0, W, H, c1), rect(x - bar / 2, 0, bar, H, c2), rect(0, H / 2 - bar / 2, W, bar, c2)];
-        if (detail > 45) {
+        if (detail > 30) {
           const inner = bar * 0.42;
           shapes.push(rect(x - inner / 2, 0, inner, H, c3), rect(0, H / 2 - inner / 2, W, inner, c3));
         }
+        if (detail > 60) shapes.push(...outlineBars(x, bar, c4 || c1, bar / 2, "v"), ...outlineBars(H / 2, bar, c4 || c1, bar / 2, "h"));
         break;
       }
       case "cross": {
         const bar = Math.round(MIN() * 0.17);
         shapes = [rect(0, 0, W, H, c1), rect(W / 2 - bar / 2, 0, bar, H, c2), rect(0, H / 2 - bar / 2, W, bar, c2)];
-        if (detail > 50) {
+        if (detail > 30) {
           const inner = bar * 0.36;
           shapes.push(rect(W / 2 - inner / 2, 0, inner, H, c3), rect(0, H / 2 - inner / 2, W, inner, c3));
         }
+        if (detail > 60) shapes.push(...outlineBars(W / 2, bar, c4 || c1, bar / 2, "v"), ...outlineBars(H / 2, bar, c4 || c1, bar / 2, "h"));
         break;
       }
       case "canton":
         shapes = [rect(0, 0, W, H, c1), rect(0, 0, W * 0.36, H * 0.46, c2)];
-        if (detail > 40) shapes.push(rect(0, H * 0.46, W * 0.36, H * 0.055, c3));
+        if (detail > 30) shapes.push(rect(0, H * 0.46, W * 0.36, H * 0.055, c3));
+        if (detail > 60) shapes.push(rect(0, 0, W * 0.36, H * 0.03, c4 || c1));
         break;
       case "chevron":
         shapes = [rect(0, 0, W, H, c1),
           poly([[0, 0], [W * 0.42, 0], [W * 0.72, H / 2], [W * 0.42, H], [0, H], [W * 0.3, H / 2]], c2)];
-        if (detail > 55) shapes.push(poly([[0, 0], [W * 0.26, 0], [W * 0.56, H / 2], [W * 0.26, H], [0, H], [W * 0.14, H / 2]], c3));
+        if (detail > 30) shapes.push(poly([[0, 0], [W * 0.26, 0], [W * 0.56, H / 2], [W * 0.26, H], [0, H], [W * 0.14, H / 2]], c3));
+        if (detail > 60) shapes.push(poly([[0, 0], [W * 0.16, 0], [W * 0.46, H / 2], [W * 0.16, H], [0, H], [W * 0.07, H / 2]], c4 || c1));
         break;
       case "hoist":
         shapes = [rect(0, 0, W, H, c1), poly([[0, 0], [W * 0.38, H / 2], [0, H]], c2)];
-        if (detail > 60) shapes.push(poly([[0, 0], [W * 0.22, H / 2], [0, H]], c3));
+        if (detail > 30) shapes.push(poly([[0, 0], [W * 0.22, H / 2], [0, H]], c3));
+        if (detail > 60) shapes.push(poly([[0, 0], [W * 0.12, H / 2], [0, H]], c4 || c2));
         break;
       case "circle":
         shapes = [rect(0, 0, W, H, c1), `<circle cx="${W / 2}" cy="${H / 2}" r="${MIN() * 0.3}" fill="${c2}"/>`];
-        if (detail > 50) shapes.push(`<circle cx="${W / 2}" cy="${H / 2}" r="${MIN() * 0.3}" fill="none" stroke="${c3}" stroke-width="${MIN() * 0.045}"/>`);
+        if (detail > 30) shapes.push(`<circle cx="${W / 2}" cy="${H / 2}" r="${MIN() * 0.3}" fill="none" stroke="${c3}" stroke-width="${MIN() * 0.045}"/>`);
+        if (detail > 60) shapes.push(`<circle cx="${W / 2}" cy="${H / 2}" r="${MIN() * 0.235}" fill="none" stroke="${c4 || c2}" stroke-width="${MIN() * 0.016}"/>`);
         break;
       case "bicolor": {
         shapes = [rect(0, 0, W, H / 2, c1), rect(0, H / 2, W, H / 2, c2)];
-        if (detail > 55) shapes.push(rect(0, H / 2 - MIN() * 0.017, W, MIN() * 0.034, c3));
+        if (detail > 30) shapes.push(rect(0, H / 2 - MIN() * 0.017, W, MIN() * 0.034, c3));
         // A disc behind the emblem keeps it readable across the divide.
         const disc = colors.indexOf(c3) !== -1 ? c3 : (colors.find((c) => luminance(c) > 0.6) || c3);
         shapes.push(`<circle cx="${W / 2}" cy="${H / 2}" r="${MIN() * 0.21}" fill="${disc === c1 ? c2 : disc}"/>`);
-        if (detail > 40) shapes.push(`<circle cx="${W / 2}" cy="${H / 2}" r="${MIN() * 0.21}" fill="none" stroke="${c4 || c1}" stroke-width="${MIN() * 0.012}"/>`);
+        if (detail > 30) shapes.push(`<circle cx="${W / 2}" cy="${H / 2}" r="${MIN() * 0.21}" fill="none" stroke="${c4 || c1}" stroke-width="${MIN() * 0.012}"/>`);
+        if (detail > 60) shapes.push(`<circle cx="${W / 2}" cy="${H / 2}" r="${MIN() * 0.155}" fill="none" stroke="${c1}" stroke-width="${MIN() * 0.008}"/>`);
         break;
       }
       case "saltire": {
@@ -1109,7 +1160,8 @@
           `<line x1="0" y1="0" x2="${W}" y2="${H}" stroke="${colour}" stroke-width="${width}"/>` +
           `<line x1="${W}" y1="0" x2="0" y2="${H}" stroke="${colour}" stroke-width="${width}"/>`;
         shapes = [rect(0, 0, W, H, c1), line(bar, c2)];
-        if (detail > 55) shapes.push(line(Math.round(bar * 0.42), c3));
+        if (detail > 30) shapes.push(line(Math.round(bar * 0.42), c3));
+        if (detail > 60) shapes.push(line(Math.round(bar * 0.16), c4 || c1));
         break;
       }
       default:
@@ -1118,15 +1170,11 @@
 
     let markup = shapes.join("");
 
-    // A fimbriated edge at the highest detail level - but only where the field is flat enough
-    // that a border reads as a border and not as a picture frame.
-    const flatField = ["diagonal", "saltire", "chevron", "hoist", "circle", "bicolor", "cross", "nordic"];
-    if (detail > 90 && flatField.indexOf(layout) !== -1) {
-      const metal = colors.slice().sort((a, b) => luminance(b) - luminance(a))[0];
-      if (contrast(metal, c1) >= 2.2) {
-        const inset = Math.round(MIN() * 0.027);
-        markup += '<rect x="' + inset + '" y="' + inset + '" width="' + (W - inset * 2) + '" height="' + (H - inset * 2) + '" fill="none" stroke="' + metal + '" stroke-width="' + Math.round(MIN() * 0.022) + '"/>';
-      }
+    // The highest level fimbriates the edge of every flag, whatever the field.
+    if (detail > 90) {
+      const metal = colors.slice().sort((a, b) => contrast(b, c1) - contrast(a, c1))[0];
+      const inset = Math.round(MIN() * 0.03);
+      markup += '<rect x="' + inset + '" y="' + inset + '" width="' + (W - inset * 2) + '" height="' + (H - inset * 2) + '" fill="none" stroke="' + metal + '" stroke-width="' + Math.round(MIN() * 0.022) + '"/>';
     }
 
     if (symbol && symbol !== "none") {
