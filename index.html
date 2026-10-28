@@ -1920,12 +1920,11 @@
           ? current.adjust.slice()
           : spec.adjust.map((item) => Math.round(clamp(item.def + between(-14, 14), 18, 88))))
         : null,
-      symbolScale: locks.emblem && current
-        ? (Number(current.symbolScale) || 1)
-        : Math.round(between(82, 138)) / 100,
+      // Unlocked, the emblem always snaps back to the anchor its layout designs for it.
+      symbolScale: locks.emblem && current ? (Number(current.symbolScale) || 1) : 1,
       symbolShift: locks.emblem && current && Array.isArray(current.symbolShift)
         ? current.symbolShift.slice()
-        : [Math.round(between(-12, 12)), Math.round(between(-10, 10))],
+        : [0, 0],
       complexity: Math.round(complexity),
       colors,
       name: keepName ? keepName.name : makeName(),
