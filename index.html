@@ -1472,7 +1472,7 @@
       case "fly": emblemOn = [colorsCurrent[0]]; return { x: W * 0.26, y, size: size * 0.9 };
       case "pale": emblemOn = [colorsCurrent[1]]; return { x: W / 2, y, size };
       case "border": emblemOn = [colorsCurrent[1]]; return { x: W / 2, y, size: size * 0.82 };
-      case "cross-canton": emblemOn = [colorsCurrent[2] || colorsCurrent[1]]; return { x: W * 0.17, y: H * 0.22, size: size * 0.6 };
+      case "cross-canton": emblemOn = [colorsCurrent[2] || colorsCurrent[1]]; return { x: W * 0.18, y: H * 0.3, size: size * 0.58 };
       case "gyronny": emblemOn = [colorsCurrent[0]]; return { x: W * 0.22, y: H * 0.22, size: size * 0.5 };
       case "hoist-bands": emblemOn = [colorsCurrent[2] || colorsCurrent[1]]; return { x: W * 0.16, y, size: size * 0.5 };
       case "bend-sinister": emblemOn = [colorsCurrent[1]]; return { x: W * 0.32, y: H * 0.32, size: size * 0.75 };
@@ -1656,10 +1656,12 @@
       case "cross-canton": {
         const bar = Math.round(MIN() * 0.15);
         const cw = W * ((adjust[0] ?? 34) / 100);
+        // The canton stops level with the bottom of the cross's horizontal arm.
+        const ch = H / 2 + bar / 2;
         shapes = [rect(0, 0, W, H, c1),
           rect(W / 2 - bar / 2, 0, bar, H, c2), rect(0, H / 2 - bar / 2, W, bar, c2),
-          rect(0, 0, cw, H * 0.44, c3 || c2)];
-        if (detail > 30) shapes.push(rect(0, H * 0.44, cw, Math.max(4, MIN() * 0.014), c4 || c1));
+          rect(0, 0, cw, ch, c3 || c2)];
+        if (detail > 30) shapes.push(rect(0, ch, cw, Math.max(4, MIN() * 0.014), c4 || c1));
         break;
       }
       case "gyronny": {
