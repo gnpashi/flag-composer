@@ -180,11 +180,13 @@
 
   .controls {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1.35fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
-      "layout symbol palette palette"
-      "colours ratio complexity complexity"
-      "bands bands bands bands";
+      "layout symbol"
+      "bands bands"
+      "palette palette"
+      "colours ratio"
+      "complexity complexity";
     gap: 12px;
     max-width: 1040px;
     margin: 0 auto 12px;
@@ -517,10 +519,10 @@
       grid-template-columns: 1fr 1fr;
       grid-template-areas:
         "layout symbol"
+        "bands bands"
         "palette palette"
         "colours ratio"
-        "complexity complexity"
-        "bands bands";
+        "complexity complexity";
       gap: 10px;
     }
     select { height: 38px; font-size: 13px; }
@@ -752,13 +754,13 @@
 
   /* ================================================================ layouts */
   const LAYOUTS = [
-    { id: "h2", name: "Horizontal (1/2)", stripes: "h", count: 2, weight: 12, group: "h" },
-    { id: "h3", name: "Horizontal (1/3)", stripes: "h", count: 3, weight: 14, group: "h" },
-    { id: "h4", name: "Horizontal (1/4)", stripes: "h", count: 4, weight: 7, group: "h" },
-    { id: "h5", name: "Horizontal (1/5)", stripes: "h", count: 5, weight: 5, group: "h" },
-    { id: "v2", name: "Vertical (1/2)", stripes: "v", count: 2, weight: 9, group: "v" },
-    { id: "v3", name: "Vertical (1/3)", stripes: "v", count: 3, weight: 12, group: "v" },
-    { id: "v4", name: "Vertical (1/4)", stripes: "v", count: 4, weight: 6, group: "v" },
+    { id: "h2", name: "Horizontal (2)", stripes: "h", count: 2, weight: 12, group: "h" },
+    { id: "h3", name: "Horizontal (3)", stripes: "h", count: 3, weight: 14, group: "h" },
+    { id: "h4", name: "Horizontal (4)", stripes: "h", count: 4, weight: 7, group: "h" },
+    { id: "h5", name: "Horizontal (5)", stripes: "h", count: 5, weight: 5, group: "h" },
+    { id: "v2", name: "Vertical (2)", stripes: "v", count: 2, weight: 9, group: "v" },
+    { id: "v3", name: "Vertical (3)", stripes: "v", count: 3, weight: 12, group: "v" },
+    { id: "v4", name: "Vertical (4)", stripes: "v", count: 4, weight: 6, group: "v" },
     { id: "diagonal", name: "Diagonal split", weight: 8 },
     { id: "diagonal-stripes", name: "Diagonal stripes", weight: 6 },
     { id: "nordic", name: "Nordic cross", weight: 10 },
@@ -1310,9 +1312,12 @@
 
     const spec = LAYOUTS.find((l) => l.id === layout);
     const needed = spec && spec.count ? Math.min(4, spec.count) : (chance(0.5) ? 3 : 4);
-    // Every new stripe flag gets its own proportions; other layouts carry none.
+    // Part sizes belong to the person, not to the dice: they survive Generate and only
+    // reset when the number of stripes changes.
     const bands = spec && spec.count
-      ? pick(STRIPE_RATIOS[spec.count] || [[1, 1]]).slice(0, spec.count)
+      ? (current && Array.isArray(current.bands) && current.bands.length === spec.count
+        ? current.bands.slice()
+        : Array.from({ length: spec.count }, () => 1))
       : null;
     const colors = locks.colors && current ? current.colors.slice() : arrangeColors(paletteFor(palette), needed);
 
