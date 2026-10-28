@@ -5,16 +5,16 @@ build step, no network calls.
 
 ## What it does
 
-- **26 layouts** grouped in the picker as Horizontal (2–5), Vertical (2–5) and Other —
+- **31 layouts** grouped in the picker as Horizontal (2–5), Vertical (2–5) and Other (incl. hoist triangle and bands, diagonal band sinister, quarters and canton, rays, cross and pale) —
   every stripe flag also exposes a size slider per part, so 1/3 can become 3:1:2;
   diagonal split and diagonal stripes, diagonal band, quarters, Y-pall, fly triangle,
   wide centre pale, inset border, cross and canton, gyronny, Nordic and centred crosses,
   canton, chevron, hoist triangle, central disc, bicolor with emblem, saltire.
-- **29 emblems** drawn as SVG: star, star cluster, sun, crescent, crescent-and-star, disc,
+- **37 emblems** drawn as SVG: star, star cluster, sun, crescent, crescent-and-star, disc,
   diamond, mountain, tree, crown, waves, flower, lightning, abstract mark, compass, anchor,
   shield, key, book, gear, flame, bird, fish, tower, crossed spears, branch, hexagon, spiral,
   and none. Each one is coloured against the surface it actually sits on — a disc, a bar, a canton.
-- **31 palettes** built the way real flags are: one field, one metal, distinct accents — plus
+- **39 palettes**, picked from a dropdown, built the way real flags are: one field, one metal, distinct accents — plus
   a few that no real ministry would approve (Neon Marsh, Rose Quartz, Sakura, Volcanic). Adjacent regions are checked for contrast, emblems are coloured against whatever
   is actually behind them, and a flag never repeats a colour.
 - **Five ratios** — 2:1, 3:2, 1:1, 2:3, 1:2. Every layout, emblem and export follows the chosen shape.

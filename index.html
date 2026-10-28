@@ -199,7 +199,8 @@
   .control-colours { grid-area: colours; }
   .control-ratio { grid-area: ratio; }
   .control-bands { grid-area: bands; }
-  .control-bands[hidden] { display: none; }
+  .control-bands.is-off { opacity: 0.42; }
+  .control-bands.is-off input { cursor: not-allowed; }
 
   .bands { display: flex; gap: 6px; align-items: flex-end; }
   .band { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -621,7 +622,7 @@
         <label id="palette-label">Palette</label>
         <button class="lock" id="lock-colors" type="button" aria-pressed="false" aria-label="Lock colours" title="Lock colours"></button>
       </div>
-      <div class="palette-row" id="palettes" role="group" aria-labelledby="palette-label"></div>
+      <select id="palettes" aria-labelledby="palette-label"></select>
     </div>
 
     <div class="control control-complexity">
@@ -757,7 +758,15 @@
     { id: "straw", name: "Straw & Ink", colors: ["#d9c48a", "#2a2723", "#f7f3e8", "#8c5a2b"] },
     { id: "paprika", name: "Paprika", colors: ["#8f1d14", "#e8b83a", "#f2ece0", "#27403a"] },
     { id: "ironice", name: "Iron & Ice", colors: ["#3b4652", "#dfe7ee", "#b9452e", "#14171c"] },
-    { id: "palmnight", name: "Palm Night", colors: ["#0f2e2b", "#e2c88a", "#d9714a", "#f6f1e6"] }
+    { id: "palmnight", name: "Palm Night", colors: ["#0f2e2b", "#e2c88a", "#d9714a", "#f6f1e6"] },
+    { id: "aegean", name: "Aegean", colors: ["#0d3b66", "#f4f1e6", "#3fa7d6", "#c94c4c"] },
+    { id: "marigold", name: "Marigold", colors: ["#e09112", "#2b2118", "#f6eedd", "#7a3b12"] },
+    { id: "indigoclay", name: "Indigo Clay", colors: ["#2e2a5e", "#d9a17a", "#f2ede4", "#14122b"] },
+    { id: "mossrust", name: "Moss & Rust", colors: ["#4a5d3a", "#b4542a", "#f0e9d6", "#1b241a"] },
+    { id: "citrus", name: "Citrus Grove", colors: ["#f0b429", "#2f6b3c", "#fdf6e3", "#cb3d2e"] },
+    { id: "cocoa", name: "Cocoa", colors: ["#4a2c1d", "#e8d3ba", "#a7663a", "#191310"] },
+    { id: "frost", name: "Frost", colors: ["#cfe3ec", "#27506b", "#f8fbfc", "#8c3a44"] },
+    { id: "basalt", name: "Basalt", colors: ["#26282b", "#c8b18a", "#e8e4d8", "#7a2f2a"] }
   ];
 
   /* ================================================================ layouts */
@@ -787,7 +796,12 @@
     { id: "pale", name: "Wide centre pale", weight: 6 },
     { id: "border", name: "Inset border", weight: 5 },
     { id: "cross-canton", name: "Cross and canton", weight: 5 },
-    { id: "gyronny", name: "Gyronny", weight: 4 }
+    { id: "gyronny", name: "Gyronny", weight: 4 },
+    { id: "hoist-bands", name: "Hoist triangle and bands", weight: 6 },
+    { id: "bend-sinister", name: "Diagonal band (sinister)", weight: 5 },
+    { id: "quarters-canton", name: "Quarters and canton", weight: 5 },
+    { id: "rays", name: "Rays", weight: 4 },
+    { id: "cross-pale", name: "Cross and pale", weight: 5 }
   ];
 
   /* ================================================================ symbols */
@@ -820,7 +834,15 @@
     { id: "branch", name: "Branch", weight: 4 },
     { id: "hex", name: "Hexagon", weight: 3 },
     { id: "spiral", name: "Spiral", weight: 3 },
-    { id: "crescentstar", name: "Crescent and star", weight: 4 }
+    { id: "crescentstar", name: "Crescent and star", weight: 4 },
+    { id: "plus", name: "Cross", weight: 4 },
+    { id: "ring", name: "Ring", weight: 3 },
+    { id: "arcs", name: "Arcs", weight: 3 },
+    { id: "steps", name: "Stepped pyramid", weight: 3 },
+    { id: "zigzag", name: "Zigzag", weight: 3 },
+    { id: "dots", name: "Nine dots", weight: 3 },
+    { id: "caltrop", name: "Caltrop", weight: 3 },
+    { id: "palm", name: "Palm", weight: 3 }
   ];
 
   /* ================================================================ names */
@@ -940,6 +962,16 @@
       path += (i === 0 ? "M" : "L") + (cx + r * Math.cos(angle)).toFixed(1) + " " + (cy + r * Math.sin(angle)).toFixed(1);
     }
     return path + "Z";
+  }
+
+  function polystarFour(cx, cy, outer, inner, colour) {
+    const points = [];
+    for (let i = 0; i < 8; i += 1) {
+      const r = i % 2 === 0 ? outer : inner;
+      const a = (Math.PI / 4) * i - Math.PI / 2;
+      points.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+    }
+    return poly(points, colour);
   }
 
   function drawSymbol(id, cx, cy, size, color, complexity) {
@@ -1093,6 +1125,58 @@
         }
         return `<path d="${d}" fill="none" stroke="${color}" stroke-width="${(s * 0.075).toFixed(1)}" stroke-linecap="round"/>`;
       }
+      case "plus":
+        return `<path d="M ${cx - s * 0.12} ${cy - s * 0.44} h ${s * 0.24} v ${s * 0.32} h ${s * 0.32} v ${s * 0.24} h -${s * 0.32} v ${s * 0.32} h -${s * 0.24} v -${s * 0.32} h -${s * 0.32} v -${s * 0.24} h ${s * 0.32} Z" fill="${color}"/>`;
+      case "ring":
+        return `<circle cx="${cx}" cy="${cy}" r="${s * 0.4}" fill="none" stroke="${color}" stroke-width="${(s * 0.13).toFixed(1)}"/>` +
+          `<circle cx="${cx}" cy="${cy}" r="${s * 0.17}" fill="none" stroke="${color}" stroke-width="${(s * 0.045).toFixed(1)}"/>`;
+      case "arcs": {
+        let out = "";
+        for (let i = 0; i < 3; i += 1) {
+          const r = s * (0.42 - i * 0.11);
+          out += `<path d="M ${cx - r} ${cy + s * 0.24} A ${r} ${r} 0 0 1 ${cx + r} ${cy + s * 0.24}" fill="none" stroke="${color}" stroke-width="${(s * 0.075).toFixed(1)}" stroke-linecap="round"/>`;
+        }
+        return out;
+      }
+      case "steps": {
+        let out = "";
+        const rows = 4;
+        for (let i = 0; i < rows; i += 1) {
+          const w = s * (0.9 - i * 0.18);
+          out += `<rect x="${cx - w / 2}" y="${cy + s * 0.36 - (i + 1) * s * 0.18}" width="${w}" height="${s * 0.18}" fill="${color}"/>`;
+        }
+        return out;
+      }
+      case "zigzag": {
+        const points = [];
+        const steps = 5;
+        for (let i = 0; i <= steps; i += 1) {
+          points.push([cx - s * 0.45 + (s * 0.9 * i) / steps, cy + (i % 2 === 0 ? s * 0.22 : -s * 0.22)]);
+        }
+        return `<polyline points="${points.map((pt) => pt.join(",")).join(" ")}" fill="none" stroke="${color}" stroke-width="${(s * 0.1).toFixed(1)}" stroke-linejoin="round" stroke-linecap="round"/>`;
+      }
+      case "dots": {
+        let out = "";
+        for (let row = -1; row <= 1; row += 1) {
+          for (let col = -1; col <= 1; col += 1) {
+            if (row === 0 && col === 0) continue;
+            out += `<circle cx="${cx + col * s * 0.26}" cy="${cy + row * s * 0.26}" r="${s * 0.075}" fill="${color}"/>`;
+          }
+        }
+        out += `<circle cx="${cx}" cy="${cy}" r="${s * 0.1}" fill="${color}"/>`;
+        return out;
+      }
+      case "caltrop":
+        return polystarFour(cx, cy, s * 0.5, s * 0.17, color);
+      case "palm": {
+        let out = `<rect x="${cx - s * 0.035}" y="${cy - s * 0.06}" width="${s * 0.07}" height="${s * 0.5}" fill="${color}"/>`;
+        const fronds = 6;
+        for (let i = 0; i < fronds; i += 1) {
+          const angle = (Math.PI * (i + 1)) / (fronds + 1);
+          out += `<ellipse cx="${(cx - Math.cos(angle) * s * 0.2).toFixed(1)}" cy="${(cy - s * 0.06 - Math.sin(angle) * s * 0.16).toFixed(1)}" rx="${(s * 0.2).toFixed(1)}" ry="${(s * 0.055).toFixed(1)}" fill="${color}" transform="rotate(${(180 - (angle * 180) / Math.PI).toFixed(1)} ${(cx - Math.cos(angle) * s * 0.2).toFixed(1)} ${(cy - s * 0.06 - Math.sin(angle) * s * 0.16).toFixed(1)})"/>`;
+        }
+        return out;
+      }
       case "crescentstar":
         return drawSymbol("crescent", cx - s * 0.12, cy, s * 0.94, color, complexity) +
           `<path d="${starPath(cx + s * 0.28, cy, s * 0.15, 5)}" fill="${color}"/>`;
@@ -1143,6 +1227,11 @@
       case "border": emblemOn = [colorsCurrent[1]]; return { x: W / 2, y, size: size * 0.82 };
       case "cross-canton": emblemOn = [colorsCurrent[2] || colorsCurrent[1]]; return { x: W * 0.17, y: H * 0.22, size: size * 0.6 };
       case "gyronny": emblemOn = [colorsCurrent[0]]; return { x: W * 0.22, y: H * 0.22, size: size * 0.5 };
+      case "hoist-bands": emblemOn = [colorsCurrent[2] || colorsCurrent[1]]; return { x: W * 0.16, y, size: size * 0.5 };
+      case "bend-sinister": emblemOn = [colorsCurrent[1]]; return { x: W * 0.32, y: H * 0.32, size: size * 0.75 };
+      case "quarters-canton": emblemOn = [colorsCurrent[3] || colorsCurrent[1]]; return { x: W * 0.15, y: H * 0.21, size: size * 0.5 };
+      case "rays": emblemOn = [colorsCurrent[2] || colorsCurrent[0]]; return { x: W / 2, y, size: size * 0.45 };
+      case "cross-pale": emblemOn = [colorsCurrent[1]]; return { x: W * 0.72, y: H * 0.28, size: size * 0.55 };
       default: emblemOn = [colorsCurrent[0]]; return { x: W / 2, y, size };
     }
   }
@@ -1327,6 +1416,47 @@
         shapes.push(`<g clip-path="url(#${clip})">${wedgesMarkup}</g>`);
         break;
       }
+      case "hoist-bands": {
+        const band = H / 3;
+        shapes = [rect(0, 0, W, band, c1), rect(0, H - band, W, band, c2),
+          poly([[0, 0], [W * 0.4, H / 2], [0, H]], c3 || c2)];
+        if (detail > 30) shapes.push(poly([[0, 0], [W * 0.26, H / 2], [0, H]], c4 || c1));
+        break;
+      }
+      case "bend-sinister": {
+        const thickness = Math.round(MIN() * 0.22);
+        shapes = [rect(0, 0, W, H, c1),
+          `<line x1="${W}" y1="0" x2="0" y2="${H}" stroke="${c2}" stroke-width="${thickness}"/>`];
+        if (detail > 30) shapes.push(`<line x1="${W}" y1="0" x2="0" y2="${H}" stroke="${c3 || c1}" stroke-width="${Math.round(thickness * 0.32)}"/>`);
+        break;
+      }
+      case "quarters-canton":
+        shapes = [rect(0, 0, W / 2, H / 2, c1), rect(W / 2, 0, W / 2, H / 2, c2),
+          rect(0, H / 2, W / 2, H / 2, c3 || c2), rect(W / 2, H / 2, W / 2, H / 2, c1),
+          rect(0, 0, W * 0.3, H * 0.42, c4 || c2)];
+        break;
+      case "rays": {
+        const count = detail > 60 ? 16 : 12;
+        const reach = Math.hypot(W, H);
+        shapes = [rect(0, 0, W, H, c1)];
+        for (let i = 0; i < count; i += 1) {
+          if (i % 2 === 0) continue;
+          const a1 = (Math.PI * 2 * i) / count - Math.PI / 2;
+          const a2 = (Math.PI * 2 * (i + 1)) / count - Math.PI / 2;
+          shapes.push(poly([[W / 2, H / 2],
+            [W / 2 + Math.cos(a1) * reach, H / 2 + Math.sin(a1) * reach],
+            [W / 2 + Math.cos(a2) * reach, H / 2 + Math.sin(a2) * reach]], c2));
+        }
+        shapes.push(`<circle cx="${W / 2}" cy="${H / 2}" r="${MIN() * 0.14}" fill="${c3 || c1}"/>`);
+        break;
+      }
+      case "cross-pale": {
+        const bar = Math.round(MIN() * 0.14);
+        const pale = W * 0.26;
+        shapes = [rect(0, 0, W, H, c1), rect(W / 2 - pale / 2, 0, pale, H, c2),
+          rect(0, H / 2 - bar / 2, W, bar, c3 || c1)];
+        break;
+      }
       default: {
         const spec = LAYOUTS.find((l) => l.id === layout);
         shapes = spec && spec.count ? stripes(spec, colors, detail) : [rect(0, 0, W, H, c1)];
@@ -1354,13 +1484,15 @@
 
   /* ================================================================ generation */
   function ensureContrast(colors) {
-    // Adjacent regions must not be near-identical: nudge the weaker one toward the metal.
+    // Adjacent regions must not be near-identical, and a flag never repeats a colour:
+    // a weak neighbour is swapped for the unused palette colour with the most contrast.
     const out = colors.slice();
     for (let i = 1; i < out.length; i += 1) {
-      if (contrast(out[i], out[i - 1]) < 1.7) {
-        const metal = out.find((c, index) => index !== i && luminance(c) > 0.55);
-        if (metal) out[i] = metal;
-      }
+      if (contrast(out[i], out[i - 1]) >= 1.9) continue;
+      const used = out.slice(0, i);
+      const spare = PALETTE_POOL.filter((c) => used.indexOf(c) === -1)
+        .sort((a, b) => contrast(b, out[i - 1]) - contrast(a, out[i - 1]))[0];
+      if (spare) out[i] = spare;
     }
     return out;
   }
@@ -1382,7 +1514,10 @@
     return PALETTES.find((p) => p.id === id) || PALETTES[0];
   }
 
+  let PALETTE_POOL = [];
+
   function arrangeColors(palette, count) {
+    PALETTE_POOL = palette.colors.slice();
     // One field, one metal, then distinct accents - a flag never repeats a colour.
     const pool = palette.colors.slice();
     const metal = pool.find((c) => luminance(c) > 0.62) || pool[pool.length - 1];
@@ -1581,24 +1716,27 @@
     return 3;
   }
 
+  function currentBands(count) {
+    const bands = state.config.bands;
+    if (Array.isArray(bands) && bands.length === count) return bands.slice();
+    return Array.from({ length: count }, () => 1);
+  }
+
   function paintBands() {
     const spec = LAYOUTS.find((l) => l.id === state.config.layout);
-    if (!spec || !spec.count) {
-      els.bandsControl.hidden = true;
-      return;
-    }
+    const count = spec && spec.count ? spec.count : 3;
+    const active = !!(spec && spec.count);
     els.bandsControl.hidden = false;
-    const bands = state.config.bands && state.config.bands.length === spec.count
-      ? state.config.bands
-      : Array.from({ length: spec.count }, () => 1);
+    els.bandsControl.classList.toggle('is-off', !active);
+    const bands = currentBands(count);
     els.bands.innerHTML = bands.map((value, index) => {
       const colour = state.config.colors[index % state.config.colors.length];
       return '<label class="band" title="Part ' + (index + 1) + '">' +
         '<span class="band-dot" style="background:' + colour + '"></span>' +
-        '<input type="range" min="1" max="4" step="1" value="' + value + '" data-band="' + index + '" aria-label="Part ' + (index + 1) + ' size">' +
-        '<span class="band-value">' + value + '</span>' +
+        '<input type="range" min="1" max="4" step="1" value="' + value + '" data-band="' + index + '" aria-label="Part ' + (index + 1) + ' size"' + (active ? '' : ' disabled') + '>' +
+        '<span class="band-value">' + (active ? value : '–') + '</span>' +
         '</label>';
-    }).join("");
+    }).join('');
   }
 
   function paintRatio() {
@@ -1615,14 +1753,10 @@
   }
 
   function paintPalettes() {
-    const markup = PALETTES.map((palette) => {
-      const dots = palette.colors.map((c) => `<i style="background:${c}"></i>`).join("");
-      const pressed = state.config.palette === palette.id ? "true" : "false";
-      return `<button class="palette-chip" type="button" data-palette="${palette.id}" aria-pressed="${pressed}">
-        <span class="palette-dots">${dots}</span>${palette.name}
-      </button>`;
-    }).join("");
-    els.palettes.innerHTML = markup;
+    els.palettes.innerHTML = PALETTES.map((palette) =>
+      `<option value="${palette.id}">${palette.name} — ${palette.colors.map((c) => c.replace("#", "").toUpperCase()).join(" ")}</option>`
+    ).join("");
+    els.palettes.value = state.config.palette;
   }
 
   function paintColors() {
@@ -2067,10 +2201,7 @@
     applyComplexity(DETAIL_LEVELS[Number(button.dataset.level)].value);
   });
 
-  els.palettes.addEventListener("click", (event) => {
-    const chip = event.target.closest("[data-palette]");
-    if (chip) applyPalette(chip.dataset.palette);
-  });
+  els.palettes.addEventListener("change", (event) => applyPalette(event.target.value));
 
   els.colors.addEventListener("input", (event) => {
     const input = event.target.closest("[data-color]");
