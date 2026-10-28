@@ -160,9 +160,6 @@
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     padding: 14px clamp(14px, 4vw, 32px) calc(14px + env(safe-area-inset-bottom, 0px));
-    position: sticky;
-    bottom: 0;
-    z-index: 20;
   }
 
   .controls {
@@ -238,13 +235,9 @@
 
   .palette-row {
     display: flex;
+    flex-wrap: wrap;
     gap: 7px;
-    overflow-x: auto;
-    padding-bottom: 2px;
-    scrollbar-width: none;
   }
-
-  .palette-row::-webkit-scrollbar { display: none; }
 
   .palette-chip {
     flex: none;
@@ -468,8 +461,8 @@
   /* ---------------------------------------------------------------- mobile */
   /* On a real screen the layout owns the viewport, so the flag can measure honest space. */
   @media (min-width: 681px) {
-    body { height: 100dvh; overflow: hidden; }
-    .stage { overflow: hidden; }
+    /* No height lock: the whole page is the one surface that scrolls. */
+    .stage { padding-bottom: 6px; }
   }
 
   @media (max-width: 680px) {
@@ -488,8 +481,6 @@
       gap: 10px;
     }
     select { height: 38px; font-size: 13px; }
-    /* On a short phone the panel scrolls inside itself instead of covering the flag. */
-    .panel { max-height: 62dvh; overflow-y: auto; overscroll-behavior: contain; }
     .actions { gap: 6px; }
     .primary { height: 46px; font-size: 14px; }
     .hint { display: none; }
@@ -568,12 +559,18 @@
     </div>
 
     <div class="control control-ratio">
-      <div class="control-head"><label id="ratio-label">Ratio</label></div>
+      <div class="control-head">
+        <label id="ratio-label">Ratio</label>
+        <button class="lock" id="lock-ratio" type="button" aria-pressed="false" aria-label="Lock ratio" title="Lock ratio"></button>
+      </div>
       <div class="segmented" id="ratio" role="group" aria-labelledby="ratio-label"></div>
     </div>
 
     <div class="control control-complexity">
-      <div class="control-head"><label id="complexity-label">Detail</label></div>
+      <div class="control-head">
+        <label id="complexity-label">Detail</label>
+        <button class="lock" id="lock-detail" type="button" aria-pressed="false" aria-label="Lock detail" title="Lock detail"></button>
+      </div>
       <div class="segmented" id="complexity" role="group" aria-labelledby="complexity-label"></div>
     </div>
   </div>
@@ -761,6 +758,7 @@
 
   const RATIOS = [
     { id: "3:2", w: 3, h: 2 },
+    { id: "2:1", w: 2, h: 1 },
     { id: "1:1", w: 1, h: 1 },
     { id: "2:3", w: 2, h: 3 },
     { id: "1:2", w: 1, h: 2 }
@@ -1074,7 +1072,7 @@
     const palette = locks.colors && current ? current.palette : pick(PALETTES).id;
     const symbol = locks.symbol && current ? current.symbol : weightedPick(SYMBOLS.map((s) => [s.id, s.weight]));
     // Snap to a level so the control never disagrees with the drawing.
-    const complexity = pick([10, 10, 48, 48, 72, 100]);
+    const complexity = locks.detail && current ? current.complexity : pick([10, 10, 48, 48, 72, 100]);
 
     const spec = LAYOUTS.find((l) => l.id === layout);
     const needed = spec && spec.count ? Math.min(4, spec.count) : (chance(0.5) ? 3 : 4);
@@ -1084,7 +1082,7 @@
       layout,
       palette,
       symbol,
-      ratio: current && current.ratio ? current.ratio : pick(["3:2", "3:2", "3:2", "3:2", "1:1", "2:3", "1:2"]),
+      ratio: locks.ratio && current && current.ratio ? current.ratio : pick(["3:2", "3:2", "3:2", "3:2", "2:1", "1:1", "2:3", "1:2"]),
       complexity: Math.round(complexity),
       colors,
       name: makeName(),
@@ -1101,7 +1099,7 @@
     config: null,
     history: [],
     index: -1,
-    locks: { layout: false, colors: false, symbol: false },
+    locks: { layout: false, colors: false, symbol: false, ratio: false, detail: false },
     favourites: []
   };
 
@@ -1129,6 +1127,8 @@
     lockLayout: document.getElementById("lock-layout"),
     lockColors: document.getElementById("lock-colors"),
     lockSymbol: document.getElementById("lock-symbol"),
+    lockRatio: document.getElementById("lock-ratio"),
+    lockDetail: document.getElementById("lock-detail"),
     toast: document.getElementById("toast")
   };
 
@@ -1137,7 +1137,8 @@
   const LOCK_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2.4"></rect><path d="M8 10V7a4 4 0 0 1 7.4-2"></path></svg>';
 
   function syncLocks() {
-    [["layout", els.lockLayout], ["colors", els.lockColors], ["symbol", els.lockSymbol]].forEach(([key, button]) => {
+    [["layout", els.lockLayout], ["colors", els.lockColors], ["symbol", els.lockSymbol],
+      ["ratio", els.lockRatio], ["detail", els.lockDetail]].forEach(([key, button]) => {
       const on = state.locks[key];
       button.setAttribute("aria-pressed", on ? "true" : "false");
       button.innerHTML = on ? LOCK_ON : LOCK_OFF;
@@ -1165,7 +1166,8 @@
       - (country ? country.offsetHeight : 0) - 16;
 
     const ratio = ratioValue(state.config.ratio);
-    const width = Math.max(150, Math.round(Math.min(920, availWidth, availHeight * ratio)));
+    const viewportCap = Math.max(240, window.innerHeight * 0.52) * ratio;
+    const width = Math.max(150, Math.round(Math.min(920, availWidth, availHeight * ratio, viewportCap)));
     els.card.style.setProperty("--flag-ratio", ratioFor(state.config.ratio).w + " / " + ratioFor(state.config.ratio).h);
     els.card.style.width = width + "px";
     els.card.style.height = Math.round(width / ratio) + "px";
@@ -1663,6 +1665,8 @@
   els.lockLayout.addEventListener("click", () => toggleLock("layout"));
   els.lockColors.addEventListener("click", () => toggleLock("colors"));
   els.lockSymbol.addEventListener("click", () => toggleLock("symbol"));
+  els.lockRatio.addEventListener("click", () => toggleLock("ratio"));
+  els.lockDetail.addEventListener("click", () => toggleLock("detail"));
 
   els.shareBtn.addEventListener("click", () => {
     const open = els.shareMenu.hidden;
