@@ -612,7 +612,10 @@
     </div>
 
     <div class="control control-bands" id="bands-control" hidden>
-      <div class="control-head"><label id="bands-label">Part sizes</label></div>
+      <div class="control-head">
+        <label id="bands-label">Part sizes</label>
+        <button class="lock" id="lock-parts" type="button" aria-pressed="false" aria-label="Lock part sizes" title="Lock part sizes"></button>
+      </div>
       <div class="bands" id="bands" role="group" aria-labelledby="bands-label"></div>
     </div>
 
@@ -1304,7 +1307,17 @@
 
   function generateConfig(current, locks) {
     const keepName = locks.name && current ? current : null;
-    const layout = locks.layout && current ? current.layout : weightedPick(LAYOUTS.map((l) => [l.id, l.weight || 6]));
+
+    let layout;
+    if (locks.layout && current) {
+      layout = current.layout;
+    } else if (locks.parts && current && (LAYOUTS.find((l) => l.id === current.layout) || {}).count) {
+      // Locked sizes only make sense within the same number of stripes.
+      const count = LAYOUTS.find((l) => l.id === current.layout).count;
+      layout = weightedPick(LAYOUTS.filter((l) => l.count === count).map((l) => [l.id, l.weight || 6]));
+    } else {
+      layout = weightedPick(LAYOUTS.map((l) => [l.id, l.weight || 6]));
+    }
     const palette = locks.colors && current ? current.palette : weightedPick(PALETTES.map((p) => [p.id, p.weight || 10]));
     const symbol = locks.symbol && current ? current.symbol : weightedPick(SYMBOLS.map((s) => [s.id, s.weight]));
     // Snap to a level so the control never disagrees with the drawing.
@@ -1346,7 +1359,7 @@
     config: null,
     history: [],
     index: -1,
-    locks: { layout: false, colors: false, symbol: false, detail: false, name: false },
+    locks: { layout: false, colors: false, symbol: false, detail: false, name: false, parts: false },
     favourites: []
   };
 
@@ -1378,6 +1391,7 @@
     lockSymbol: document.getElementById("lock-symbol"),
     lockDetail: document.getElementById("lock-detail"),
     lockName: document.getElementById("lock-name"),
+    lockParts: document.getElementById("lock-parts"),
     toast: document.getElementById("toast")
   };
 
@@ -1387,7 +1401,7 @@
 
   function syncLocks() {
     [["layout", els.lockLayout], ["colors", els.lockColors], ["symbol", els.lockSymbol],
-      ["detail", els.lockDetail], ["name", els.lockName]].forEach(([key, button]) => {
+      ["detail", els.lockDetail], ["name", els.lockName], ["parts", els.lockParts]].forEach(([key, button]) => {
       const on = state.locks[key];
       button.setAttribute("aria-pressed", on ? "true" : "false");
       button.innerHTML = on ? LOCK_ON : LOCK_OFF;
@@ -1917,16 +1931,25 @@
     closeFavourites();
   });
 
-  els.layout.addEventListener("change", (event) => applyLayout(event.target.value));
+  els.layout.addEventListener("change", (event) => {
+    state.config.bands = null; // a different stripe count starts from even parts
+    applyLayout(event.target.value);
+  });
   els.symbol.addEventListener("change", (event) => applySymbol(event.target.value));
   els.bands.addEventListener("input", (event) => {
     const input = event.target.closest("[data-band]");
     if (!input) return;
+    const spec = LAYOUTS.find((l) => l.id === state.config.layout);
+    if (!spec || !spec.count) return;
     const index = Number(input.dataset.band);
-    const next = (state.config.bands || []).slice();
-    while (next.length < index + 1) next.push(1);
+    // Always rebuild the array for this stripe count, so a 4-band flag never leaks into a 3-band one.
+    const next = state.config.bands && state.config.bands.length === spec.count
+      ? state.config.bands.slice()
+      : Array.from({ length: spec.count }, () => 1);
     next[index] = Number(input.value);
     state.config.bands = next;
+    const label = input.parentElement.querySelector(".band-value");
+    if (label) label.textContent = input.value;
     commitEdit();
   });
 
@@ -1960,6 +1983,7 @@
   els.lockSymbol.addEventListener("click", () => toggleLock("symbol"));
   els.lockDetail.addEventListener("click", () => toggleLock("detail"));
   els.lockName.addEventListener("click", () => toggleLock("name"));
+  els.lockParts.addEventListener("click", () => toggleLock("parts"));
 
   els.shareBtn.addEventListener("click", () => {
     const open = els.shareMenu.hidden;
