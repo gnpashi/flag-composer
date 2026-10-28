@@ -202,16 +202,23 @@
   .control-bands.is-off { opacity: 0.42; }
   .control-bands.is-off input { cursor: not-allowed; }
 
-  .bands { display: flex; gap: 6px; align-items: flex-end; }
-  .band { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .bands { display: flex; gap: 10px; flex-wrap: wrap; }
+  .band {
+    flex: 1 1 150px;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
   .band input {
-    width: 100%;
+    flex: 1 1 auto;
+    min-width: 40px;
     height: 26px;
     accent-color: var(--accent);
     background: transparent;
   }
-  .band-dot { width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.15); }
-  .band-value { font-size: 11px; font-weight: 700; color: var(--ink-soft); }
+  .band-dot { width: 12px; height: 12px; border-radius: 3px; flex: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.14); }
+  .band-value { font-size: 11px; font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
   .control-complexity { grid-area: complexity; }
 
   .control { min-width: 0; }
@@ -267,11 +274,61 @@
     text-overflow: ellipsis;
   }
 
-  .palette-row {
+  .palette-btn {
     display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 38px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
   }
+
+  .palette-btn svg { width: 16px; height: 16px; margin-left: auto; opacity: 0.55; }
+
+  .palette-dots { display: flex; gap: 2px; flex: none; }
+  .palette-dots i { width: 11px; height: 11px; border-radius: 3px; display: block; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.12); }
+
+  .palette-menu {
+    margin-top: 6px;
+    padding: 6px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    box-shadow: var(--shadow);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    max-height: 260px;
+    overflow-y: auto;
+  }
+
+  .palette-menu[hidden] { display: none; }
+
+  .palette-opt {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 8px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+    color: var(--ink);
+  }
+
+  .palette-opt:hover { background: var(--paper-2); }
+  .palette-opt[aria-pressed="true"] { background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--accent); }
+  .palette-opt i { width: 9px; height: 9px; border-radius: 2px; display: block; flex: none; }
+
+  @media (max-width: 430px) { .palette-menu { grid-template-columns: 1fr; } }
 
   .palette-chip {
     flex: none;
@@ -622,7 +679,12 @@
         <label id="palette-label">Palette</label>
         <button class="lock" id="lock-colors" type="button" aria-pressed="false" aria-label="Lock colours" title="Lock colours"></button>
       </div>
-      <select id="palettes" aria-labelledby="palette-label"></select>
+      <button class="palette-btn" id="palette-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="palette-label">
+        <span class="palette-dots" id="palette-dots"></span>
+        <span class="palette-name" id="palette-name">Atlantic</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+      </button>
+      <div class="palette-menu" id="palette-menu" role="listbox" aria-labelledby="palette-label" hidden></div>
     </div>
 
     <div class="control control-complexity">
@@ -783,25 +845,25 @@
     { id: "diagonal-stripes", name: "Diagonal stripes", weight: 6 },
     { id: "nordic", name: "Nordic cross", weight: 10 },
     { id: "cross", name: "Centered cross", weight: 9 },
-    { id: "canton", name: "Canton", weight: 9 },
-    { id: "chevron", name: "Chevron", weight: 7 },
-    { id: "hoist", name: "Hoist triangle", weight: 8 },
+    { id: "canton", name: "Canton", weight: 9 , adjust: [{ name: "Canton width", def: 36 }, { name: "Canton height", def: 46 }] },
+    { id: "chevron", name: "Chevron", weight: 7 , adjust: [{ name: "Notch", def: 42 }] },
+    { id: "hoist", name: "Hoist triangle", weight: 8 , adjust: [{ name: "Triangle", def: 38 }] },
     { id: "circle", name: "Central disc", weight: 8 },
     { id: "bicolor", name: "Bicolor + emblem", weight: 8 },
     { id: "saltire", name: "Saltire", weight: 7 },
-    { id: "bend", name: "Diagonal band", weight: 6 },
-    { id: "quarters", name: "Quarters", weight: 6 },
-    { id: "pall", name: "Y-Pall", weight: 5 },
-    { id: "fly", name: "Fly triangle", weight: 6 },
-    { id: "pale", name: "Wide centre pale", weight: 6 },
-    { id: "border", name: "Inset border", weight: 5 },
-    { id: "cross-canton", name: "Cross and canton", weight: 5 },
+    { id: "bend", name: "Diagonal band", weight: 6 , adjust: [{ name: "Band", def: 24 }] },
+    { id: "quarters", name: "Quarters", weight: 6 , adjust: [{ name: "Vertical split", def: 50 }, { name: "Horizontal split", def: 50 }] },
+    { id: "pall", name: "Y-Pall", weight: 5 , adjust: [{ name: "Arm width", def: 44 }] },
+    { id: "fly", name: "Fly triangle", weight: 6 , adjust: [{ name: "Triangle", def: 42 }] },
+    { id: "pale", name: "Wide centre pale", weight: 6 , adjust: [{ name: "Pale width", def: 50 }] },
+    { id: "border", name: "Inset border", weight: 5 , adjust: [{ name: "Border", def: 13 }] },
+    { id: "cross-canton", name: "Cross and canton", weight: 5 , adjust: [{ name: "Canton width", def: 34 }] },
     { id: "gyronny", name: "Gyronny", weight: 4 },
-    { id: "hoist-bands", name: "Hoist triangle and bands", weight: 6 },
-    { id: "bend-sinister", name: "Diagonal band (sinister)", weight: 5 },
-    { id: "quarters-canton", name: "Quarters and canton", weight: 5 },
-    { id: "rays", name: "Rays", weight: 4 },
-    { id: "cross-pale", name: "Cross and pale", weight: 5 }
+    { id: "hoist-bands", name: "Hoist triangle and bands", weight: 6 , adjust: [{ name: "Triangle", def: 40 }] },
+    { id: "bend-sinister", name: "Diagonal band (sinister)", weight: 5 , adjust: [{ name: "Band", def: 22 }] },
+    { id: "quarters-canton", name: "Quarters and canton", weight: 5 , adjust: [{ name: "Vertical split", def: 50 }, { name: "Horizontal split", def: 50 }] },
+    { id: "rays", name: "Rays", weight: 4 , adjust: [{ name: "Core", def: 14 }] },
+    { id: "cross-pale", name: "Cross and pale", weight: 5 , adjust: [{ name: "Pale width", def: 26 }, { name: "Cross bar", def: 14 }] }
   ];
 
   /* ================================================================ symbols */
@@ -897,6 +959,7 @@
   const MIN = () => Math.min(W, H);
   let configBands = null; // per-stripe weights, when the user has set them
   let clipSeq = 0;        // unique ids for per-flag clip paths
+  let adjust = [];        // live slider values for the current flag
   let stripeBands = [];   // filled while drawing stripe layouts
   let emblemOn = [];      // the colours the emblem actually sits on
 
@@ -1003,8 +1066,12 @@
         return out;
       }
       case "crescent": {
+        // Outer disc with an offset disc cut out of it: a moon that stays a moon at any size.
         const r = s * 0.42;
-        return `<path d="M ${cx + r * 0.25} ${cy - r} A ${r} ${r} 0 1 0 ${cx + r * 0.25} ${cy + r} A ${r * 0.82} ${r * 0.82} 0 1 1 ${cx + r * 0.25} ${cy - r} Z" fill="${color}"/>`;
+        const inner = r * 0.86;
+        const ox = cx + r * 0.44;
+        const disc = (x, rad) => `M ${(x - rad).toFixed(2)} ${cy} a ${rad.toFixed(2)} ${rad.toFixed(2)} 0 1 0 ${(rad * 2).toFixed(2)} 0 a ${rad.toFixed(2)} ${rad.toFixed(2)} 0 1 0 ${(-rad * 2).toFixed(2)} 0 Z`;
+        return `<path fill-rule="evenodd" fill="${color}" d="${disc(cx, r)} ${disc(ox, inner)}"/>`;
       }
       case "disc":
         return `<circle cx="${cx}" cy="${cy}" r="${s * 0.34}" fill="none" stroke="${color}" stroke-width="${(s * 0.09).toFixed(1)}"/><circle cx="${cx}" cy="${cy}" r="${s * 0.16}" fill="${color}"/>`;
@@ -1087,11 +1154,21 @@
         return `<ellipse cx="${cx - s * 0.08}" cy="${cy}" rx="${s * 0.36}" ry="${s * 0.2}" fill="${color}"/>` +
           poly([[cx + s * 0.22, cy], [cx + s * 0.46, cy - s * 0.2], [cx + s * 0.46, cy + s * 0.2]], color) +
           `<circle cx="${cx - s * 0.26}" cy="${cy - s * 0.04}" r="${s * 0.04}" fill="rgba(255,255,255,0.75)"/>`;
-      case "tower":
-        return `<rect x="${cx - s * 0.2}" y="${cy - s * 0.12}" width="${s * 0.4}" height="${s * 0.56}" fill="${color}"/>` +
-          `<rect x="${cx - s * 0.3}" y="${cy - s * 0.36}" width="${s * 0.6}" height="${s * 0.26}" fill="${color}"/>` +
-          [0, 1, 2].map((i) => `<rect x="${cx - s * 0.3 + i * s * 0.22}" y="${cy - s * 0.46}" width="${s * 0.14}" height="${s * 0.12}" fill="${color}"/>`).join("") +
-          `<rect x="${cx - s * 0.06}" y="${cy + s * 0.2}" width="${s * 0.12}" height="${s * 0.24}" fill="rgba(0,0,0,0.35)"/>`;
+      case "tower": {
+        // A keep: body, corbelled parapet, three merlons, arched gate, two windows.
+        const w = s * 0.19;
+        const shade = luminance(color) > 0.55 ? "rgba(0,0,0,0.28)" : "rgba(255,255,255,0.32)";
+        const body = `<rect x="${cx - w}" y="${cy - s * 0.1}" width="${w * 2}" height="${s * 0.54}" fill="${color}"/>`;
+        const parapet = `<rect x="${cx - w * 1.2}" y="${cy - s * 0.26}" width="${w * 2.4}" height="${s * 0.17}" fill="${color}"/>`;
+        const merlons = [0, 1, 2].map((i) => {
+          const gap = (w * 2.4) / 3;
+          return `<rect x="${(cx - w * 1.2 + i * gap + gap * 0.1).toFixed(1)}" y="${cy - s * 0.4}" width="${(gap * 0.8).toFixed(1)}" height="${s * 0.15}" fill="${color}"/>`;
+        }).join("");
+        const gate = `<path d="M ${cx - w * 0.45} ${cy + s * 0.44} v ${-s * 0.16} a ${w * 0.45} ${w * 0.45} 0 0 1 ${w * 0.9} 0 v ${s * 0.16} Z" fill="${shade}"/>`;
+        const windows = `<rect x="${(cx - w * 0.75).toFixed(1)}" y="${cy + s * 0.04}" width="${(w * 0.34).toFixed(1)}" height="${s * 0.1}" fill="${shade}"/>` +
+          `<rect x="${(cx + w * 0.41).toFixed(1)}" y="${cy + s * 0.04}" width="${(w * 0.34).toFixed(1)}" height="${s * 0.1}" fill="${shade}"/>`;
+        return body + parapet + merlons + windows + gate;
+      }
       case "spears": {
         const bar = `stroke="${color}" stroke-width="${(s * 0.06).toFixed(1)}" stroke-linecap="round"`;
         return `<line x1="${cx - s * 0.34}" y1="${cy + s * 0.4}" x2="${cx + s * 0.34}" y2="${cy - s * 0.4}" ${bar}/>` +
@@ -1178,8 +1255,9 @@
         return out;
       }
       case "crescentstar":
-        return drawSymbol("crescent", cx - s * 0.12, cy, s * 0.94, color, complexity) +
-          `<path d="${starPath(cx + s * 0.28, cy, s * 0.15, 5)}" fill="${color}"/>`;
+        // Crescent opening to the right, with the star sitting clear of its horn.
+        return drawSymbol("crescent", cx - s * 0.2, cy, s * 0.8, color, complexity) +
+          `<path d="${starPath(cx + s * 0.33, cy, s * 0.155, 5)}" fill="${color}"/>`;
       default:
         return "";
     }
@@ -1240,6 +1318,12 @@
   function buildFlag(config) {
     const { layout, colors, symbol, complexity } = config;
     colorsCurrent = colors;
+    const specNow = LAYOUTS.find((l) => l.id === layout);
+    const adjustValues = (specNow && specNow.adjust ? specNow.adjust : []).map((item, index) => {
+      const raw = Array.isArray(config.adjust) ? config.adjust[index] : undefined;
+      return Number.isFinite(raw) ? raw : item.def;
+    });
+    adjust = adjustValues;
     configBands = Array.isArray(config.bands) ? config.bands : null;
     const ratio = ratioFor(config.ratio);
     H = Math.round((W * ratio.h) / ratio.w);
@@ -1297,22 +1381,28 @@
         if (detail > 60) shapes.push(...outlineBars(W / 2, bar, c4 || c1, bar / 2, "v"), ...outlineBars(H / 2, bar, c4 || c1, bar / 2, "h"));
         break;
       }
-      case "canton":
-        shapes = [rect(0, 0, W, H, c1), rect(0, 0, W * 0.36, H * 0.46, c2)];
-        if (detail > 30) shapes.push(rect(0, H * 0.46, W * 0.36, H * 0.055, c3));
-        if (detail > 60) shapes.push(rect(0, 0, W * 0.36, H * 0.03, c4 || c1));
+      case "canton": {
+        const cw = W * ((adjust[0] ?? 36) / 100);
+        const ch = H * ((adjust[1] ?? 46) / 100);
+        shapes = [rect(0, 0, W, H, c1), rect(0, 0, cw, ch, c2)];
+        if (detail > 30) shapes.push(rect(0, ch, cw, H * 0.055, c3));
+        if (detail > 60) shapes.push(rect(0, 0, cw, H * 0.03, c4 || c1));
         break;
-      case "chevron":
+      }
+      case "chevron": {
+        const notch = (adjust[0] ?? 42) / 100;
         shapes = [rect(0, 0, W, H, c1),
-          poly([[0, 0], [W * 0.42, 0], [W * 0.72, H / 2], [W * 0.42, H], [0, H], [W * 0.3, H / 2]], c2)];
+          poly([[0, 0], [W * notch, 0], [W * (notch + 0.3), H / 2], [W * notch, H], [0, H], [W * (notch - 0.12), H / 2]], c2)];
+      }
         if (detail > 30) shapes.push(poly([[0, 0], [W * 0.26, 0], [W * 0.56, H / 2], [W * 0.26, H], [0, H], [W * 0.14, H / 2]], c3));
         if (detail > 60) shapes.push(poly([[0, 0], [W * 0.16, 0], [W * 0.46, H / 2], [W * 0.16, H], [0, H], [W * 0.07, H / 2]], c4 || c1));
         break;
-      case "hoist":
-        shapes = [rect(0, 0, W, H, c1), poly([[0, 0], [W * 0.38, H / 2], [0, H]], c2)];
-        if (detail > 30) shapes.push(poly([[0, 0], [W * 0.22, H / 2], [0, H]], c3));
-        if (detail > 60) shapes.push(poly([[0, 0], [W * 0.12, H / 2], [0, H]], c4 || c2));
+      case "hoist": {
+        const reach = (adjust[0] ?? 38) / 100;
+        shapes = [rect(0, 0, W, H, c1), poly([[0, 0], [W * reach, H / 2], [0, H]], c2)];
+        if (detail > 30) shapes.push(poly([[0, 0], [W * reach * 0.58, H / 2], [0, H]], c3));
         break;
+      }
       case "circle":
         shapes = [rect(0, 0, W, H, c1), `<circle cx="${W / 2}" cy="${H / 2}" r="${MIN() * 0.3}" fill="${c2}"/>`];
         if (detail > 30) shapes.push(`<circle cx="${W / 2}" cy="${H / 2}" r="${MIN() * 0.3}" fill="none" stroke="${c3}" stroke-width="${MIN() * 0.045}"/>`);
@@ -1340,18 +1430,21 @@
         break;
       }
       case "bend": {
-        const band = Math.round(MIN() * 0.24);
+        const band = Math.round(MIN() * ((adjust[0] ?? 24) / 100));
         shapes = [rect(0, 0, W, H, c1),
           `<line x1="0" y1="0" x2="${W}" y2="${H}" stroke="${c2}" stroke-width="${band}"/>`];
         if (detail > 30) shapes.push(`<line x1="0" y1="0" x2="${W}" y2="${H}" stroke="${c3 || c1}" stroke-width="${Math.round(band * 0.34)}"/>`);
         break;
       }
-      case "quarters":
-        shapes = [rect(0, 0, W / 2, H / 2, c1), rect(W / 2, 0, W / 2, H / 2, c2),
-          rect(0, H / 2, W / 2, H / 2, c3 || c2), rect(W / 2, H / 2, W / 2, H / 2, c4 || c1)];
+      case "quarters": {
+        const vx = (adjust[0] ?? 50) / 100 * W;
+        const hy = (adjust[1] ?? 50) / 100 * H;
+        shapes = [rect(0, 0, vx, hy, c1), rect(vx, 0, W - vx, hy, c2),
+          rect(0, hy, vx, H - hy, c3 || c2), rect(vx, hy, W - vx, H - hy, c4 || c1)];
         break;
+      }
       case "pall": {
-        const band = Math.round(MIN() * 0.19);
+        const band = Math.round(MIN() * ((adjust[0] ?? 44) / 100));
         const cx = W * 0.44;
         shapes = [rect(0, 0, W, H, c1),
           `<line x1="0" y1="${H / 2}" x2="${cx}" y2="${H / 2}" stroke="${c2}" stroke-width="${band}"/>`,
@@ -1365,12 +1458,14 @@
         }
         break;
       }
-      case "fly":
-        shapes = [rect(0, 0, W, H, c1), poly([[W, 0], [W * 0.58, H / 2], [W, H]], c2)];
-        if (detail > 30) shapes.push(poly([[W, 0], [W * 0.76, H / 2], [W, H]], c3 || c1));
+      case "fly": {
+        const reach = 1 - (adjust[0] ?? 42) / 100;
+        shapes = [rect(0, 0, W, H, c1), poly([[W, 0], [W * reach, H / 2], [W, H]], c2)];
+        if (detail > 30) shapes.push(poly([[W, 0], [W * (reach + (1 - reach) * 0.45), H / 2], [W, H]], c3 || c1));
         break;
+      }
       case "pale": {
-        const pale = W * 0.5;
+        const pale = W * ((adjust[0] ?? 50) / 100);
         shapes = [rect(0, 0, W, H, c1), rect((W - pale) / 2, 0, pale, H, c2)];
         if (detail > 30) {
           const edge = Math.max(4, Math.round(MIN() * 0.014));
@@ -1380,7 +1475,7 @@
         break;
       }
       case "border": {
-        const thick = Math.round(MIN() * 0.13);
+        const thick = Math.round(MIN() * ((adjust[0] ?? 13) / 100));
         shapes = [rect(0, 0, W, H, c1), rect(thick, thick, W - thick * 2, H - thick * 2, c2)];
         if (detail > 30) {
           const inner = Math.round(thick * 0.42);
@@ -1391,10 +1486,11 @@
       }
       case "cross-canton": {
         const bar = Math.round(MIN() * 0.15);
+        const cw = W * ((adjust[0] ?? 34) / 100);
         shapes = [rect(0, 0, W, H, c1),
           rect(W / 2 - bar / 2, 0, bar, H, c2), rect(0, H / 2 - bar / 2, W, bar, c2),
-          rect(0, 0, W * 0.34, H * 0.44, c3 || c2)];
-        if (detail > 30) shapes.push(rect(0, H * 0.44, W * 0.34, Math.max(4, MIN() * 0.014), c4 || c1));
+          rect(0, 0, cw, H * 0.44, c3 || c2)];
+        if (detail > 30) shapes.push(rect(0, H * 0.44, cw, Math.max(4, MIN() * 0.014), c4 || c1));
         break;
       }
       case "gyronny": {
@@ -1418,23 +1514,27 @@
       }
       case "hoist-bands": {
         const band = H / 3;
+        const reach = (adjust[0] ?? 40) / 100;
         shapes = [rect(0, 0, W, band, c1), rect(0, H - band, W, band, c2),
-          poly([[0, 0], [W * 0.4, H / 2], [0, H]], c3 || c2)];
-        if (detail > 30) shapes.push(poly([[0, 0], [W * 0.26, H / 2], [0, H]], c4 || c1));
+          poly([[0, 0], [W * reach, H / 2], [0, H]], c3 || c2)];
+        if (detail > 30) shapes.push(poly([[0, 0], [W * reach * 0.6, H / 2], [0, H]], c4 || c1));
         break;
       }
       case "bend-sinister": {
-        const thickness = Math.round(MIN() * 0.22);
+        const thickness = Math.round(MIN() * ((adjust[0] ?? 22) / 100));
         shapes = [rect(0, 0, W, H, c1),
           `<line x1="${W}" y1="0" x2="0" y2="${H}" stroke="${c2}" stroke-width="${thickness}"/>`];
         if (detail > 30) shapes.push(`<line x1="${W}" y1="0" x2="0" y2="${H}" stroke="${c3 || c1}" stroke-width="${Math.round(thickness * 0.32)}"/>`);
         break;
       }
-      case "quarters-canton":
-        shapes = [rect(0, 0, W / 2, H / 2, c1), rect(W / 2, 0, W / 2, H / 2, c2),
-          rect(0, H / 2, W / 2, H / 2, c3 || c2), rect(W / 2, H / 2, W / 2, H / 2, c1),
-          rect(0, 0, W * 0.3, H * 0.42, c4 || c2)];
+      case "quarters-canton": {
+        const vx = (adjust[0] ?? 50) / 100 * W;
+        const hy = (adjust[1] ?? 50) / 100 * H;
+        shapes = [rect(0, 0, vx, hy, c1), rect(vx, 0, W - vx, hy, c2),
+          rect(0, hy, vx, H - hy, c3 || c2), rect(vx, hy, W - vx, H - hy, c1),
+          rect(0, 0, Math.min(vx, W * 0.3), Math.min(hy, H * 0.42), c4 || c2)];
         break;
+      }
       case "rays": {
         const count = detail > 60 ? 16 : 12;
         const reach = Math.hypot(W, H);
@@ -1447,12 +1547,12 @@
             [W / 2 + Math.cos(a1) * reach, H / 2 + Math.sin(a1) * reach],
             [W / 2 + Math.cos(a2) * reach, H / 2 + Math.sin(a2) * reach]], c2));
         }
-        shapes.push(`<circle cx="${W / 2}" cy="${H / 2}" r="${MIN() * 0.14}" fill="${c3 || c1}"/>`);
+        shapes.push(`<circle cx="${W / 2}" cy="${H / 2}" r="${MIN() * ((adjust[0] ?? 14) / 100)}" fill="${c3 || c1}"/>`);
         break;
       }
       case "cross-pale": {
-        const bar = Math.round(MIN() * 0.14);
-        const pale = W * 0.26;
+        const bar = Math.round(MIN() * ((adjust[1] ?? 14) / 100));
+        const pale = W * ((adjust[0] ?? 26) / 100);
         shapes = [rect(0, 0, W, H, c1), rect(W / 2 - pale / 2, 0, pale, H, c2),
           rect(0, H / 2 - bar / 2, W, bar, c3 || c1)];
         break;
@@ -1579,6 +1679,9 @@
       ratio: current && current.ratio ? current.ratio
         : pick(["3:2", "3:2", "3:2", "2:1", "1:1", "2:3", "1:2"]),
       bands,
+      adjust: spec && spec.adjust ? (current && current.layout === layout && Array.isArray(current.adjust)
+        ? current.adjust.slice()
+        : spec.adjust.map((item) => item.def)) : null,
       complexity: Math.round(complexity),
       colors,
       name: keepName ? keepName.name : makeName(),
@@ -1606,11 +1709,16 @@
     layout: document.getElementById("layout"),
     symbol: document.getElementById("symbol"),
     palettes: document.getElementById("palettes"),
+    paletteBtn: document.getElementById("palette-btn"),
+    paletteMenu: document.getElementById("palette-menu"),
+    paletteDots: document.getElementById("palette-dots"),
+    paletteName: document.getElementById("palette-name"),
     colors: document.getElementById("colors"),
     complexity: document.getElementById("complexity"),
     ratio: document.getElementById("ratio"),
     bands: document.getElementById("bands"),
     bandsControl: document.getElementById("bands-control"),
+    bandsLabel: document.getElementById("bands-label"),
     generate: document.getElementById("generate"),
     prev: document.getElementById("prev"),
     next: document.getElementById("next"),
@@ -1722,21 +1830,62 @@
     return Array.from({ length: count }, () => 1);
   }
 
+  function currentBands(count) {
+    const bands = state.config.bands;
+    if (Array.isArray(bands) && bands.length === count) return bands.slice();
+    return Array.from({ length: count }, () => 1);
+  }
+
+  function adjustFor(spec, index) {
+    const stored = Array.isArray(state.config.adjust) ? state.config.adjust[index] : undefined;
+    return Number.isFinite(stored) ? stored : spec.adjust[index].def;
+  }
+
   function paintBands() {
     const spec = LAYOUTS.find((l) => l.id === state.config.layout);
-    const count = spec && spec.count ? spec.count : 3;
-    const active = !!(spec && spec.count);
     els.bandsControl.hidden = false;
-    els.bandsControl.classList.toggle('is-off', !active);
-    const bands = currentBands(count);
-    els.bands.innerHTML = bands.map((value, index) => {
-      const colour = state.config.colors[index % state.config.colors.length];
-      return '<label class="band" title="Part ' + (index + 1) + '">' +
-        '<span class="band-dot" style="background:' + colour + '"></span>' +
-        '<input type="range" min="1" max="4" step="1" value="' + value + '" data-band="' + index + '" aria-label="Part ' + (index + 1) + ' size"' + (active ? '' : ' disabled') + '>' +
-        '<span class="band-value">' + (active ? value : '–') + '</span>' +
-        '</label>';
-    }).join('');
+
+    // Stripe flags: a slider per band, weighted.
+    if (spec && spec.count) {
+      els.bandsControl.classList.remove("is-off");
+      els.bandsLabel.textContent = "Part sizes";
+      els.bands.innerHTML = currentBands(spec.count).map((value, index) => {
+        const colour = state.config.colors[index % state.config.colors.length];
+        return '<label class="band" title="Part ' + (index + 1) + '">' +
+          '<input type="range" min="1" max="4" step="1" value="' + value + '" data-band="' + index + '" aria-label="Part ' + (index + 1) + ' size">' +
+          '<span class="band-value">' + value + '</span>' +
+          '<span class="band-dot" style="background:' + colour + '"></span>' +
+          '</label>';
+      }).join("");
+      return;
+    }
+
+    // Everything else: its own proportions.
+    if (spec && spec.adjust && spec.adjust.length) {
+      els.bandsControl.classList.remove("is-off");
+      els.bandsLabel.textContent = "Proportions";
+      els.bands.innerHTML = spec.adjust.map((item, index) => {
+        const value = adjustFor(spec, index);
+        const colour = state.config.colors[index % state.config.colors.length];
+        return '<label class="band" title="' + item.name + '">' +
+          '<input type="range" min="5" max="95" step="1" value="' + value + '" data-adjust="' + index + '" aria-label="' + item.name + '">' +
+          '<span class="band-value">' + item.name + ' ' + value + '%</span>' +
+          '<span class="band-dot" style="background:' + colour + '"></span>' +
+          '</label>';
+      }).join("");
+      return;
+    }
+
+    // Nothing to adjust on this layout: keep the row, greyed, so the page never jumps.
+    els.bandsControl.classList.add("is-off");
+    els.bandsLabel.textContent = "Part sizes";
+    els.bands.innerHTML = [0, 1, 2].map((index) =>
+      '<label class="band">' +
+      '<input type="range" min="1" max="4" step="1" value="1" disabled aria-label="Not adjustable">' +
+      '<span class="band-value">–</span>' +
+      '<span class="band-dot" style="background:' + state.config.colors[index % state.config.colors.length] + '"></span>' +
+      '</label>'
+    ).join("");
   }
 
   function paintRatio() {
@@ -1753,10 +1902,15 @@
   }
 
   function paintPalettes() {
-    els.palettes.innerHTML = PALETTES.map((palette) =>
-      `<option value="${palette.id}">${palette.name} — ${palette.colors.map((c) => c.replace("#", "").toUpperCase()).join(" ")}</option>`
+    const dotsOf = (palette) => palette.colors.map((c) => `<i style="background:${c}"></i>`).join("");
+    const current = PALETTES.find((p) => p.id === state.config.palette) || PALETTES[0];
+    els.paletteDots.innerHTML = dotsOf(current);
+    els.paletteName.textContent = current.name;
+    els.paletteMenu.innerHTML = PALETTES.map((palette) =>
+      `<button class="palette-opt" type="button" role="option" data-palette="${palette.id}" aria-pressed="${palette.id === state.config.palette ? "true" : "false"}">
+        <span class="palette-dots">${dotsOf(palette)}</span>${palette.name}
+      </button>`
     ).join("");
-    els.palettes.value = state.config.palette;
   }
 
   function paintColors() {
@@ -1853,7 +2007,7 @@
     } catch (error) { /* ignore */ }
   }
 
-  const configKey = (config) => [config.layout, config.symbol, config.palette, config.colors.join(""), config.name, config.ratio, (config.bands || []).join("-")].join("|");
+  const configKey = (config) => [config.layout, config.symbol, config.palette, config.colors.join(""), config.name, config.ratio, (config.bands || []).join("-"), (config.adjust || []).join("-")].join("|");
   const isFavourite = (config) => !!config && state.favourites.some((f) => configKey(f) === configKey(config));
 
   function toggleFavourite() {
@@ -1874,7 +2028,7 @@
     const packed = {
       l: config.layout, s: config.symbol, p: config.palette, c: config.colors,
       x: config.complexity, n: config.name, t: config.style, r: config.ratio,
-      b: config.bands || undefined
+      b: config.bands || undefined, ad: config.adjust || undefined
     };
     return btoa(unescape(encodeURIComponent(JSON.stringify(packed)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   }
@@ -1887,7 +2041,8 @@
       const config = {
         layout: packed.l, symbol: packed.s, palette: packed.p, colors: packed.c,
         complexity: packed.x, name: packed.n, style: packed.t || "republic",
-        ratio: packed.r || "3:2", bands: Array.isArray(packed.b) ? packed.b : null
+        ratio: packed.r || "3:2", bands: Array.isArray(packed.b) ? packed.b : null,
+        adjust: Array.isArray(packed.ad) ? packed.ad : null
       };
       return validConfig(config) ? config : null;
     } catch (error) {
@@ -2172,6 +2327,20 @@
   });
   els.symbol.addEventListener("change", (event) => applySymbol(event.target.value));
   els.bands.addEventListener("input", (event) => {
+    const adjustInput = event.target.closest("[data-adjust]");
+    if (adjustInput) {
+      const spec = LAYOUTS.find((l) => l.id === state.config.layout);
+      if (!spec || !spec.adjust) return;
+      const index = Number(adjustInput.dataset.adjust);
+      const next = spec.adjust.map((item, i) => adjustFor(spec, i));
+      next[index] = Number(adjustInput.value);
+      state.config.adjust = next;
+      const label = adjustInput.parentElement.querySelector(".band-value");
+      if (label) label.textContent = adjustInput.value + "%";
+      commitEdit();
+      return;
+    }
+
     const input = event.target.closest("[data-band]");
     if (!input) return;
     const spec = LAYOUTS.find((l) => l.id === state.config.layout);
@@ -2201,7 +2370,33 @@
     applyComplexity(DETAIL_LEVELS[Number(button.dataset.level)].value);
   });
 
-  els.palettes.addEventListener("change", (event) => applyPalette(event.target.value));
+  function closePaletteMenu() {
+    els.paletteMenu.hidden = true;
+    els.paletteBtn.setAttribute("aria-expanded", "false");
+  }
+
+  els.paletteBtn.addEventListener("click", () => {
+    const open = els.paletteMenu.hidden;
+    els.paletteMenu.hidden = !open;
+    els.paletteBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+
+  els.paletteMenu.addEventListener("click", (event) => {
+    const option = event.target.closest("[data-palette]");
+    if (!option) return;
+    applyPalette(option.dataset.palette);
+    closePaletteMenu();
+  });
+
+  document.addEventListener("click", (event) => {
+    if (els.paletteMenu.hidden) return;
+    if (event.target.closest("#palette-menu") || event.target.closest("#palette-btn")) return;
+    closePaletteMenu();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !els.paletteMenu.hidden) closePaletteMenu();
+  });
 
   els.colors.addEventListener("input", (event) => {
     const input = event.target.closest("[data-color]");
