@@ -522,7 +522,8 @@
         "layout symbol"
         "bands bands"
         "palette palette"
-        "colours ratio"
+        "ratio ratio"
+        "colours colours"
         "complexity complexity";
       gap: 10px;
     }
@@ -602,14 +603,14 @@
       <div class="palette-row" id="palettes" role="group" aria-labelledby="palette-label"></div>
     </div>
 
-    <div class="control control-colours">
-      <div class="control-head"><label id="colors-label">Colours</label></div>
-      <div class="colors" id="colors" role="group" aria-labelledby="colors-label"></div>
-    </div>
-
     <div class="control control-ratio">
       <div class="control-head"><label id="ratio-label">Ratio</label></div>
       <div class="segmented" id="ratio" role="group" aria-labelledby="ratio-label"></div>
+    </div>
+
+    <div class="control control-colours">
+      <div class="control-head"><label id="colors-label">Colours</label></div>
+      <div class="colors" id="colors" role="group" aria-labelledby="colors-label"></div>
     </div>
 
     <div class="control control-bands" id="bands-control" hidden>
@@ -774,7 +775,15 @@
     { id: "hoist", name: "Hoist triangle", weight: 8 },
     { id: "circle", name: "Central disc", weight: 8 },
     { id: "bicolor", name: "Bicolor + emblem", weight: 8 },
-    { id: "saltire", name: "Saltire", weight: 7 }
+    { id: "saltire", name: "Saltire", weight: 7 },
+    { id: "bend", name: "Diagonal band", weight: 6 },
+    { id: "quarters", name: "Quarters", weight: 6 },
+    { id: "pall", name: "Y-Pall", weight: 5 },
+    { id: "fly", name: "Fly triangle", weight: 6 },
+    { id: "pale", name: "Wide centre pale", weight: 6 },
+    { id: "border", name: "Inset border", weight: 5 },
+    { id: "cross-canton", name: "Cross and canton", weight: 5 },
+    { id: "gyronny", name: "Gyronny", weight: 4 }
   ];
 
   /* ================================================================ symbols */
@@ -861,6 +870,7 @@
 
   const MIN = () => Math.min(W, H);
   let configBands = null; // per-stripe weights, when the user has set them
+  let clipSeq = 0;        // unique ids for per-flag clip paths
   let stripeBands = [];   // filled while drawing stripe layouts
   let emblemOn = [];      // the colours the emblem actually sits on
 
@@ -1121,6 +1131,14 @@
         emblemOn = [colorsCurrent[0]];
         return { x: W * 0.36, y: H * 0.34, size: size * 0.92 };
       case "diagonal-stripes": emblemOn = [colorsCurrent[1]]; return { x: W / 2, y, size: size * 0.94 };
+      case "bend": emblemOn = [colorsCurrent[1]]; return { x: W * 0.66, y: H * 0.66, size: size * 0.8 };
+      case "quarters": emblemOn = [colorsCurrent[0]]; return { x: W * 0.25, y: H * 0.25, size: size * 0.66 };
+      case "pall": emblemOn = [colorsCurrent[0]]; return { x: W * 0.74, y: H * 0.3, size: size * 0.6 };
+      case "fly": emblemOn = [colorsCurrent[0]]; return { x: W * 0.26, y, size: size * 0.9 };
+      case "pale": emblemOn = [colorsCurrent[1]]; return { x: W / 2, y, size };
+      case "border": emblemOn = [colorsCurrent[1]]; return { x: W / 2, y, size: size * 0.82 };
+      case "cross-canton": emblemOn = [colorsCurrent[2] || colorsCurrent[1]]; return { x: W * 0.17, y: H * 0.22, size: size * 0.6 };
+      case "gyronny": emblemOn = [colorsCurrent[0]]; return { x: W * 0.22, y: H * 0.22, size: size * 0.5 };
       default: emblemOn = [colorsCurrent[0]]; return { x: W / 2, y, size };
     }
   }
@@ -1226,6 +1244,83 @@
         shapes = [rect(0, 0, W, H, c1), line(bar, c2)];
         if (detail > 30) shapes.push(line(Math.round(bar * 0.42), c3));
         if (detail > 60) shapes.push(line(Math.round(bar * 0.16), c4 || c1));
+        break;
+      }
+      case "bend": {
+        const band = Math.round(MIN() * 0.24);
+        shapes = [rect(0, 0, W, H, c1),
+          `<line x1="0" y1="0" x2="${W}" y2="${H}" stroke="${c2}" stroke-width="${band}"/>`];
+        if (detail > 30) shapes.push(`<line x1="0" y1="0" x2="${W}" y2="${H}" stroke="${c3 || c1}" stroke-width="${Math.round(band * 0.34)}"/>`);
+        break;
+      }
+      case "quarters":
+        shapes = [rect(0, 0, W / 2, H / 2, c1), rect(W / 2, 0, W / 2, H / 2, c2),
+          rect(0, H / 2, W / 2, H / 2, c3 || c2), rect(W / 2, H / 2, W / 2, H / 2, c4 || c1)];
+        break;
+      case "pall": {
+        const band = Math.round(MIN() * 0.19);
+        const cx = W * 0.44;
+        shapes = [rect(0, 0, W, H, c1),
+          `<line x1="0" y1="${H / 2}" x2="${cx}" y2="${H / 2}" stroke="${c2}" stroke-width="${band}"/>`,
+          `<line x1="${cx}" y1="${H / 2}" x2="${W}" y2="0" stroke="${c2}" stroke-width="${band}"/>`,
+          `<line x1="${cx}" y1="${H / 2}" x2="${W}" y2="${H}" stroke="${c2}" stroke-width="${band}"/>`];
+        if (detail > 30) {
+          const thin = Math.round(band * 0.38);
+          shapes.push(`<line x1="0" y1="${H / 2}" x2="${cx}" y2="${H / 2}" stroke="${c3 || c1}" stroke-width="${thin}"/>`);
+          shapes.push(`<line x1="${cx}" y1="${H / 2}" x2="${W}" y2="0" stroke="${c3 || c1}" stroke-width="${thin}"/>`);
+          shapes.push(`<line x1="${cx}" y1="${H / 2}" x2="${W}" y2="${H}" stroke="${c3 || c1}" stroke-width="${thin}"/>`);
+        }
+        break;
+      }
+      case "fly":
+        shapes = [rect(0, 0, W, H, c1), poly([[W, 0], [W * 0.58, H / 2], [W, H]], c2)];
+        if (detail > 30) shapes.push(poly([[W, 0], [W * 0.76, H / 2], [W, H]], c3 || c1));
+        break;
+      case "pale": {
+        const pale = W * 0.5;
+        shapes = [rect(0, 0, W, H, c1), rect((W - pale) / 2, 0, pale, H, c2)];
+        if (detail > 30) {
+          const edge = Math.max(4, Math.round(MIN() * 0.014));
+          shapes.push(rect((W - pale) / 2 - edge, 0, edge, H, c3 || c1));
+          shapes.push(rect((W + pale) / 2, 0, edge, H, c3 || c1));
+        }
+        break;
+      }
+      case "border": {
+        const thick = Math.round(MIN() * 0.13);
+        shapes = [rect(0, 0, W, H, c1), rect(thick, thick, W - thick * 2, H - thick * 2, c2)];
+        if (detail > 30) {
+          const inner = Math.round(thick * 0.42);
+          shapes.push(rect(thick, thick, W - thick * 2, inner, c3 || c1));
+          shapes.push(rect(thick, H - thick - inner, W - thick * 2, inner, c3 || c1));
+        }
+        break;
+      }
+      case "cross-canton": {
+        const bar = Math.round(MIN() * 0.15);
+        shapes = [rect(0, 0, W, H, c1),
+          rect(W / 2 - bar / 2, 0, bar, H, c2), rect(0, H / 2 - bar / 2, W, bar, c2),
+          rect(0, 0, W * 0.34, H * 0.44, c3 || c2)];
+        if (detail > 30) shapes.push(rect(0, H * 0.44, W * 0.34, Math.max(4, MIN() * 0.014), c4 || c1));
+        break;
+      }
+      case "gyronny": {
+        // Eight wedges from the centre, clipped to the flag so they always reach the edges.
+        const wedges = 8;
+        const reach = Math.hypot(W, H);
+        const clip = "gyronny" + clipSeq;
+        clipSeq += 1;
+        shapes = [rect(0, 0, W, H, c1),
+          `<defs><clipPath id="${clip}"><rect x="0" y="0" width="${W}" height="${H}"/></clipPath></defs>`];
+        let wedgesMarkup = "";
+        for (let i = 1; i < wedges; i += 2) {
+          const a1 = (Math.PI * 2 * i) / wedges - Math.PI / 4;
+          const a2 = (Math.PI * 2 * (i + 1)) / wedges - Math.PI / 4;
+          wedgesMarkup += poly([[W / 2, H / 2],
+            [W / 2 + Math.cos(a1) * reach, H / 2 + Math.sin(a1) * reach],
+            [W / 2 + Math.cos(a2) * reach, H / 2 + Math.sin(a2) * reach]], i % 4 === 1 ? c2 : (c3 || c2));
+        }
+        shapes.push(`<g clip-path="url(#${clip})">${wedgesMarkup}</g>`);
         break;
       }
       default:
