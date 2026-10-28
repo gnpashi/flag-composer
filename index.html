@@ -137,6 +137,17 @@
     text-align: center;
   }
 
+  .name-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  .lock-name { opacity: 0.55; }
+  .lock-name[aria-pressed="true"] { opacity: 1; }
+
   .country-name {
     margin: 0;
     font-size: clamp(24px, 4.4vw, 36px);
@@ -159,7 +170,7 @@
     background: color-mix(in srgb, var(--paper) 86%, transparent);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    padding: 14px clamp(14px, 4vw, 32px) calc(14px + env(safe-area-inset-bottom, 0px));
+    padding: 14px clamp(14px, 4vw, 32px) calc(84px + env(safe-area-inset-bottom, 0px));
   }
 
   .controls {
@@ -320,12 +331,24 @@
 
   /* ---------------------------------------------------------------- actions */
   .actions {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
     display: flex;
     align-items: center;
     gap: 8px;
     max-width: 1040px;
     margin: 0 auto;
+    padding: 10px clamp(14px, 4vw, 32px) calc(10px + env(safe-area-inset-bottom, 0px));
+    background: color-mix(in srgb, var(--paper) 90%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid var(--line);
   }
+
+
 
   .nav-group { display: flex; gap: 6px; }
 
@@ -522,7 +545,10 @@
 <main class="stage">
   <div class="flag-card" id="flag-card" aria-live="polite"></div>
   <div class="country">
-    <h1 class="country-name" id="country-name">Veloria</h1>
+    <div class="name-row">
+      <h1 class="country-name" id="country-name">Veloria</h1>
+      <button class="lock lock-name" id="lock-name" type="button" aria-pressed="false" aria-label="Lock name and title" title="Lock name and title"></button>
+    </div>
     <p class="country-meta" id="country-meta">Republic · 3:2</p>
   </div>
 </main>
@@ -559,10 +585,7 @@
     </div>
 
     <div class="control control-ratio">
-      <div class="control-head">
-        <label id="ratio-label">Ratio</label>
-        <button class="lock" id="lock-ratio" type="button" aria-pressed="false" aria-label="Lock ratio" title="Lock ratio"></button>
-      </div>
+      <div class="control-head"><label id="ratio-label">Ratio</label></div>
       <div class="segmented" id="ratio" role="group" aria-labelledby="ratio-label"></div>
     </div>
 
@@ -574,6 +597,9 @@
       <div class="segmented" id="complexity" role="group" aria-labelledby="complexity-label"></div>
     </div>
   </div>
+
+  <p class="hint">Press <kbd>Space</kbd> for a new flag · <kbd>←</kbd> <kbd>→</kbd> walk the history</p>
+</section>
 
   <div class="actions">
     <div class="nav-group">
@@ -595,8 +621,6 @@
     </button>
   </div>
 
-  <p class="hint">Press <kbd>Space</kbd> for a new flag · <kbd>←</kbd> <kbd>→</kbd> walk the history</p>
-</section>
 
 <div class="modal" id="fav-modal" hidden role="dialog" aria-modal="true" aria-labelledby="fav-title">
   <div class="modal-card">
@@ -685,7 +709,20 @@
     { id: "verdant", name: "Verdant", colors: ["#1d5c3a", "#f4f1de", "#e07a5f", "#3d405b"] },
     { id: "sunset", name: "Sunset Isles", colors: ["#7a2e3a", "#f7d9a0", "#2e4756", "#f2f2f2"] },
     { id: "kalahari", name: "Kalahari", colors: ["#a63c1f", "#f3e5c3", "#3f6b4a", "#1e1a16"] },
-    { id: "baltic", name: "Baltic", colors: ["#123f5e", "#f0f4f6", "#8fb339", "#212529"] }
+    { id: "baltic", name: "Baltic", colors: ["#123f5e", "#f0f4f6", "#8fb339", "#212529"] },
+    { id: "aurora", name: "Aurora", colors: ["#1b3b5f", "#8bd3c7", "#f4f1e8", "#6b4fa0"] },
+    { id: "volcanic", name: "Volcanic", colors: ["#1c1a19", "#d94f1e", "#f2b134", "#8c8c8c"] },
+    { id: "saffron", name: "Saffron Coast", colors: ["#e08a1e", "#f7f3e6", "#1f6b3c", "#17324d"] },
+    { id: "ultramarine", name: "Ultramarine", colors: ["#1a2f9c", "#ffffff", "#d92b2b", "#0f1a5c"] },
+    { id: "rose", name: "Rose Quartz", colors: ["#d98a9a", "#faf3f0", "#7b3f5e", "#2b2b33"], weight: 6 },
+    { id: "neon", name: "Neon Marsh", colors: ["#0e1410", "#c6ff3d", "#7a3fd1", "#f2f2f2"], weight: 5 },
+    { id: "coppersky", name: "Copper Sky", colors: ["#b5613a", "#cfe3ef", "#f6f2ea", "#2b3a42"] },
+    { id: "abyss", name: "Deep Sea", colors: ["#08243a", "#0f6b7a", "#7fd3c9", "#eaf4f4"] },
+    { id: "sakura", name: "Sakura", colors: ["#f2c4cf", "#ffffff", "#3c3a44", "#a8324a"], weight: 6 },
+    { id: "straw", name: "Straw & Ink", colors: ["#d9c48a", "#2a2723", "#f7f3e8", "#8c5a2b"] },
+    { id: "paprika", name: "Paprika", colors: ["#8f1d14", "#e8b83a", "#f2ece0", "#27403a"] },
+    { id: "ironice", name: "Iron & Ice", colors: ["#3b4652", "#dfe7ee", "#b9452e", "#14171c"] },
+    { id: "palmnight", name: "Palm Night", colors: ["#0f2e2b", "#e2c88a", "#d9714a", "#f6f1e6"] }
   ];
 
   /* ================================================================ layouts */
@@ -725,7 +762,21 @@
     { id: "flower", name: "Flower", weight: 4 },
     { id: "bolt", name: "Lightning", weight: 3 },
     { id: "abstract", name: "Abstract mark", weight: 4 },
-    { id: "compass", name: "Compass", weight: 4 }
+    { id: "compass", name: "Compass", weight: 4 },
+    { id: "anchor", name: "Anchor", weight: 3 },
+    { id: "shield", name: "Shield", weight: 4 },
+    { id: "key", name: "Key", weight: 3 },
+    { id: "book", name: "Book", weight: 3 },
+    { id: "gear", name: "Gear", weight: 3 },
+    { id: "flame", name: "Flame", weight: 4 },
+    { id: "bird", name: "Bird", weight: 3 },
+    { id: "fish", name: "Fish", weight: 3 },
+    { id: "tower", name: "Tower", weight: 4 },
+    { id: "spears", name: "Crossed spears", weight: 3 },
+    { id: "branch", name: "Branch", weight: 4 },
+    { id: "hex", name: "Hexagon", weight: 3 },
+    { id: "spiral", name: "Spiral", weight: 3 },
+    { id: "crescentstar", name: "Crescent and star", weight: 4 }
   ];
 
   /* ================================================================ names */
@@ -877,6 +928,88 @@
       case "compass":
         return `<circle cx="${cx}" cy="${cy}" r="${s * 0.44}" fill="none" stroke="${color}" stroke-width="${(s * 0.05).toFixed(1)}"/>` +
           poly([[cx, cy - s * 0.34], [cx + s * 0.1, cy], [cx, cy + s * 0.34], [cx - s * 0.1, cy]], color);
+      case "anchor": {
+        const w = (s * 0.055).toFixed(1);
+        return `<circle cx="${cx}" cy="${cy - s * 0.33}" r="${s * 0.075}" fill="none" stroke="${color}" stroke-width="${w}"/>` +
+          `<line x1="${cx}" y1="${cy - s * 0.24}" x2="${cx}" y2="${cy + s * 0.36}" stroke="${color}" stroke-width="${w}" stroke-linecap="round"/>` +
+          `<line x1="${cx - s * 0.19}" y1="${cy - s * 0.13}" x2="${cx + s * 0.19}" y2="${cy - s * 0.13}" stroke="${color}" stroke-width="${w}" stroke-linecap="round"/>` +
+          `<path d="M ${cx - s * 0.3} ${cy + s * 0.02} A ${s * 0.3} ${s * 0.3} 0 0 0 ${cx + s * 0.3} ${cy + s * 0.02}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round"/>` +
+          poly([[cx - s * 0.36, cy + s * 0.06], [cx - s * 0.22, cy - s * 0.04], [cx - s * 0.2, cy + s * 0.1]], color) +
+          poly([[cx + s * 0.36, cy + s * 0.06], [cx + s * 0.22, cy - s * 0.04], [cx + s * 0.2, cy + s * 0.1]], color);
+      }
+      case "shield":
+        return `<path d="M ${cx - s * 0.32} ${cy - s * 0.4} L ${cx + s * 0.32} ${cy - s * 0.4} L ${cx + s * 0.32} ${cy + s * 0.02} Q ${cx + s * 0.3} ${cy + s * 0.36} ${cx} ${cy + s * 0.46} Q ${cx - s * 0.3} ${cy + s * 0.36} ${cx - s * 0.32} ${cy + s * 0.02} Z" fill="${color}"/>` +
+          `<path d="M ${cx} ${cy - s * 0.31} L ${cx} ${cy + s * 0.36}" stroke="${luminance(color) > 0.55 ? "rgba(0,0,0,0.22)" : "rgba(255,255,255,0.35)"}" stroke-width="${(s * 0.05).toFixed(1)}"/>`;
+      case "key": {
+        const ink = `fill="${color}"`;
+        return `<circle cx="${cx - s * 0.12}" cy="${cy - s * 0.2}" r="${s * 0.16}" fill="none" stroke="${color}" stroke-width="${(s * 0.09).toFixed(1)}"/>` +
+          `<rect x="${cx + s * 0.02}" y="${cy - s * 0.065}" width="${s * 0.38}" height="${s * 0.13}" ${ink}/>` +
+          `<rect x="${cx + s * 0.24}" y="${cy + s * 0.06}" width="${s * 0.08}" height="${s * 0.14}" ${ink}/>` +
+          `<rect x="${cx + s * 0.36}" y="${cy + s * 0.06}" width="${s * 0.08}" height="${s * 0.1}" ${ink}/>`;
+      }
+      case "book":
+        return `<path d="M ${cx - s * 0.42} ${cy - s * 0.24} Q ${cx - s * 0.2} ${cy - s * 0.34} ${cx} ${cy - s * 0.22} Q ${cx + s * 0.2} ${cy - s * 0.34} ${cx + s * 0.42} ${cy - s * 0.24} L ${cx + s * 0.42} ${cy + s * 0.28} Q ${cx + s * 0.2} ${cy + s * 0.18} ${cx} ${cy + s * 0.3} Q ${cx - s * 0.2} ${cy + s * 0.18} ${cx - s * 0.42} ${cy + s * 0.28} Z" fill="${color}"/>` +
+          `<line x1="${cx}" y1="${cy - s * 0.22}" x2="${cx}" y2="${cy + s * 0.3}" stroke="rgba(0,0,0,0.25)" stroke-width="${(s * 0.045).toFixed(1)}"/>`;
+      case "gear": {
+        let out = `<circle cx="${cx}" cy="${cy}" r="${s * 0.3}" fill="none" stroke="${color}" stroke-width="${(s * 0.1).toFixed(1)}"/>`;
+        const teeth = complexity > 55 ? 10 : 8;
+        for (let i = 0; i < teeth; i += 1) {
+          const angle = (360 / teeth) * i;
+          out += `<rect x="${cx - s * 0.05}" y="${cy - s * 0.47}" width="${s * 0.1}" height="${s * 0.15}" fill="${color}" transform="rotate(${angle} ${cx} ${cy})"/>`;
+        }
+        return out;
+      }
+      case "flame":
+        return `<path d="M ${cx} ${cy - s * 0.46} C ${cx + s * 0.26} ${cy - s * 0.12} ${cx + s * 0.3} ${cy + s * 0.1} ${cx + s * 0.16} ${cy + s * 0.3} C ${cx + s * 0.04} ${cy + s * 0.46} ${cx - s * 0.3} ${cy + s * 0.34} ${cx - s * 0.28} ${cy + s * 0.02} C ${cx - s * 0.26} ${cy - s * 0.14} ${cx - s * 0.1} ${cy - s * 0.22} ${cx} ${cy - s * 0.46} Z" fill="${color}"/>` +
+          `<path d="M ${cx} ${cy + s * 0.06} C ${cx + s * 0.12} ${cy + s * 0.18} ${cx + s * 0.06} ${cy + s * 0.34} ${cx - s * 0.06} ${cy + s * 0.34} C ${cx - s * 0.16} ${cy + s * 0.3} ${cx - s * 0.14} ${cy + s * 0.14} ${cx} ${cy + s * 0.06} Z" fill="rgba(255,255,255,0.35)"/>`;
+      case "bird":
+        return `<path d="M ${cx - s * 0.46} ${cy + s * 0.1} Q ${cx - s * 0.24} ${cy - s * 0.26} ${cx} ${cy - s * 0.02} Q ${cx + s * 0.24} ${cy - s * 0.26} ${cx + s * 0.46} ${cy + s * 0.1}" fill="none" stroke="${color}" stroke-width="${(s * 0.1).toFixed(1)}" stroke-linecap="round"/>` +
+          `<path d="M ${cx - s * 0.3} ${cy + s * 0.34} Q ${cx} ${cy + s * 0.12} ${cx + s * 0.3} ${cy + s * 0.34}" fill="none" stroke="${color}" stroke-width="${(s * 0.07).toFixed(1)}" stroke-linecap="round"/>`;
+      case "fish":
+        return `<ellipse cx="${cx - s * 0.08}" cy="${cy}" rx="${s * 0.36}" ry="${s * 0.2}" fill="${color}"/>` +
+          poly([[cx + s * 0.22, cy], [cx + s * 0.46, cy - s * 0.2], [cx + s * 0.46, cy + s * 0.2]], color) +
+          `<circle cx="${cx - s * 0.26}" cy="${cy - s * 0.04}" r="${s * 0.04}" fill="rgba(255,255,255,0.75)"/>`;
+      case "tower":
+        return `<rect x="${cx - s * 0.2}" y="${cy - s * 0.12}" width="${s * 0.4}" height="${s * 0.56}" fill="${color}"/>` +
+          `<rect x="${cx - s * 0.3}" y="${cy - s * 0.36}" width="${s * 0.6}" height="${s * 0.26}" fill="${color}"/>` +
+          [0, 1, 2].map((i) => `<rect x="${cx - s * 0.3 + i * s * 0.22}" y="${cy - s * 0.46}" width="${s * 0.14}" height="${s * 0.12}" fill="${color}"/>`).join("") +
+          `<rect x="${cx - s * 0.06}" y="${cy + s * 0.2}" width="${s * 0.12}" height="${s * 0.24}" fill="rgba(0,0,0,0.35)"/>`;
+      case "spears": {
+        const bar = `stroke="${color}" stroke-width="${(s * 0.06).toFixed(1)}" stroke-linecap="round"`;
+        return `<line x1="${cx - s * 0.34}" y1="${cy + s * 0.4}" x2="${cx + s * 0.34}" y2="${cy - s * 0.4}" ${bar}/>` +
+          `<line x1="${cx + s * 0.34}" y1="${cy + s * 0.4}" x2="${cx - s * 0.34}" y2="${cy - s * 0.4}" ${bar}/>` +
+          poly([[cx + s * 0.34, cy - s * 0.4], [cx + s * 0.16, cy - s * 0.32], [cx + s * 0.28, cy - s * 0.18]], color) +
+          poly([[cx - s * 0.34, cy - s * 0.4], [cx - s * 0.16, cy - s * 0.32], [cx - s * 0.28, cy - s * 0.18]], color) +
+          `<circle cx="${cx}" cy="${cy}" r="${s * 0.09}" fill="${color}"/>`;
+      }
+      case "branch":
+        return `<path d="M ${cx} ${cy + s * 0.44} C ${cx - s * 0.1} ${cy + s * 0.1} ${cx + s * 0.02} ${cy - s * 0.2} ${cx} ${cy - s * 0.46}" fill="none" stroke="${color}" stroke-width="${(s * 0.055).toFixed(1)}" stroke-linecap="round"/>` +
+          [0, 1, 2, 3].map((i) => {
+            const y = cy + s * 0.26 - i * s * 0.22;
+            const side = i % 2 === 0 ? 1 : -1;
+            return `<ellipse cx="${(cx + side * s * 0.16).toFixed(1)}" cy="${y.toFixed(1)}" rx="${(s * 0.15).toFixed(1)}" ry="${(s * 0.075).toFixed(1)}" fill="${color}" transform="rotate(${side * -28} ${(cx + side * s * 0.16).toFixed(1)} ${y.toFixed(1)})"/>`;
+          }).join("");
+      case "hex": {
+        const pts = [];
+        for (let i = 0; i < 6; i += 1) {
+          const a = (Math.PI / 3) * i - Math.PI / 2;
+          pts.push(`${(cx + Math.cos(a) * s * 0.42).toFixed(1)},${(cy + Math.sin(a) * s * 0.42).toFixed(1)}`);
+        }
+        return `<polygon points="${pts.join(" ")}" fill="none" stroke="${color}" stroke-width="${(s * 0.09).toFixed(1)}" stroke-linejoin="round"/>`;
+      }
+      case "spiral": {
+        let d = "";
+        for (let i = 0; i <= 90; i += 1) {
+          const t = i / 90;
+          const a = t * Math.PI * 3.4;
+          const r = s * 0.46 * t;
+          d += (i === 0 ? "M" : "L") + (cx + Math.cos(a) * r).toFixed(1) + " " + (cy + Math.sin(a) * r).toFixed(1);
+        }
+        return `<path d="${d}" fill="none" stroke="${color}" stroke-width="${(s * 0.075).toFixed(1)}" stroke-linecap="round"/>`;
+      }
+      case "crescentstar":
+        return drawSymbol("crescent", cx - s * 0.12, cy, s * 0.94, color, complexity) +
+          `<path d="${starPath(cx + s * 0.28, cy, s * 0.15, 5)}" fill="${color}"/>`;
       default:
         return "";
     }
@@ -970,14 +1103,13 @@
         break;
       }
       case "saltire": {
-        const bar = Math.round(MIN() * 0.153);
-        shapes = [rect(0, 0, W, H, c1),
-          `<path d="M ${-H} 0 L ${-H + bar} 0 L ${W} ${H} L ${W - bar} ${H} Z" fill="${c2}"/>`,
-          `<path d="M ${W + H} 0 L ${W + H - bar} 0 L 0 ${H} L ${bar} ${H} Z" fill="${c2}"/>`];
-        if (detail > 55) {
-          shapes.push(`<path d="M ${-H} 0 L ${-H + bar * 0.4} 0 L ${W} ${H} L ${W - bar * 0.4} ${H} Z" fill="${c3}"/>`);
-          shapes.push(`<path d="M ${W + H} 0 L ${W + H - bar * 0.4} 0 L 0 ${H} L ${bar * 0.4} ${H} Z" fill="${c3}"/>`);
-        }
+        // Drawn as corner-to-corner strokes so the cross stays true at any ratio.
+        const bar = Math.round(MIN() * 0.14);
+        const line = (width, colour) =>
+          `<line x1="0" y1="0" x2="${W}" y2="${H}" stroke="${colour}" stroke-width="${width}"/>` +
+          `<line x1="${W}" y1="0" x2="0" y2="${H}" stroke="${colour}" stroke-width="${width}"/>`;
+        shapes = [rect(0, 0, W, H, c1), line(bar, c2)];
+        if (detail > 55) shapes.push(line(Math.round(bar * 0.42), c3));
         break;
       }
       default:
@@ -1021,10 +1153,16 @@
   }
 
   function backdropFor(layout, colors) {
+    // Whatever the emblem actually sits on - a canton, a bar, or a disc over the field.
     if (layout === "canton") return colors[1];
-    if (layout === "bicolor") return colors[2] || colors[0];
-    // Crosses put the emblem on the bars, not on the field.
+    if (layout === "circle") return colors[1];
+    if (layout === "saltire") return colors[1];
     if (layout === "cross" || layout === "nordic") return colors[1];
+    if (layout === "bicolor") {
+      const c3 = colors[2];
+      const disc = colors.indexOf(c3) !== -1 ? c3 : (colors.find((c) => luminance(c) > 0.6) || c3);
+      return disc === colors[0] ? colors[1] : disc;
+    }
     return colors[0];
   }
 
@@ -1068,8 +1206,9 @@
   }
 
   function generateConfig(current, locks) {
+    const keepName = locks.name && current ? current : null;
     const layout = locks.layout && current ? current.layout : weightedPick(LAYOUTS.map((l) => [l.id, l.weight || 6]));
-    const palette = locks.colors && current ? current.palette : pick(PALETTES).id;
+    const palette = locks.colors && current ? current.palette : weightedPick(PALETTES.map((p) => [p.id, p.weight || 10]));
     const symbol = locks.symbol && current ? current.symbol : weightedPick(SYMBOLS.map((s) => [s.id, s.weight]));
     // Snap to a level so the control never disagrees with the drawing.
     const complexity = locks.detail && current ? current.complexity : pick([10, 10, 48, 48, 72, 100]);
@@ -1082,11 +1221,13 @@
       layout,
       palette,
       symbol,
-      ratio: locks.ratio && current && current.ratio ? current.ratio : pick(["3:2", "3:2", "3:2", "3:2", "2:1", "1:1", "2:3", "1:2"]),
+      // The ratio is yours to choose and never changes on Generate: a new shape would
+      // reflow the screen under the cursor.
+      ratio: current && current.ratio ? current.ratio : pick(["3:2", "3:2", "3:2", "2:1", "1:1", "2:3", "1:2"]),
       complexity: Math.round(complexity),
       colors,
-      name: makeName(),
-      style: pick(NAME_STYLE).id
+      name: keepName ? keepName.name : makeName(),
+      style: keepName ? keepName.style : pick(NAME_STYLE).id
     };
   }
 
@@ -1099,7 +1240,7 @@
     config: null,
     history: [],
     index: -1,
-    locks: { layout: false, colors: false, symbol: false, ratio: false, detail: false },
+    locks: { layout: false, colors: false, symbol: false, detail: false, name: false },
     favourites: []
   };
 
@@ -1127,8 +1268,8 @@
     lockLayout: document.getElementById("lock-layout"),
     lockColors: document.getElementById("lock-colors"),
     lockSymbol: document.getElementById("lock-symbol"),
-    lockRatio: document.getElementById("lock-ratio"),
     lockDetail: document.getElementById("lock-detail"),
+    lockName: document.getElementById("lock-name"),
     toast: document.getElementById("toast")
   };
 
@@ -1138,7 +1279,7 @@
 
   function syncLocks() {
     [["layout", els.lockLayout], ["colors", els.lockColors], ["symbol", els.lockSymbol],
-      ["ratio", els.lockRatio], ["detail", els.lockDetail]].forEach(([key, button]) => {
+      ["detail", els.lockDetail], ["name", els.lockName]].forEach(([key, button]) => {
       const on = state.locks[key];
       button.setAttribute("aria-pressed", on ? "true" : "false");
       button.innerHTML = on ? LOCK_ON : LOCK_OFF;
@@ -1158,16 +1299,22 @@
   function fitFlag() {
     const stage = document.querySelector(".stage");
     const country = document.querySelector(".country");
+    const panel = document.querySelector(".panel");
+    const top = document.querySelector(".top");
     if (!stage) return;
 
     const style = getComputedStyle(stage);
     const availWidth = stage.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-    const availHeight = stage.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
-      - (country ? country.offsetHeight : 0) - 16;
+    // Everything above and below the flag is already on screen: whatever is left is the flag's.
+    const actions = document.querySelector(".actions");
+    // The flag keeps the top of the screen: half the viewport at most, and never more room
+    // than the header, the name and the pinned Generate bar leave behind.
+    const chrome = (top ? top.offsetHeight : 0) + (actions ? actions.offsetHeight : 0)
+      + (country ? country.offsetHeight : 0) + 34;
+    const availHeight = Math.max(150, Math.min(window.innerHeight * 0.5, window.innerHeight - chrome));
 
     const ratio = ratioValue(state.config.ratio);
-    const viewportCap = Math.max(240, window.innerHeight * 0.52) * ratio;
-    const width = Math.max(150, Math.round(Math.min(920, availWidth, availHeight * ratio, viewportCap)));
+    const width = Math.max(160, Math.round(Math.min(920, availWidth, availHeight * ratio)));
     els.card.style.setProperty("--flag-ratio", ratioFor(state.config.ratio).w + " / " + ratioFor(state.config.ratio).h);
     els.card.style.width = width + "px";
     els.card.style.height = Math.round(width / ratio) + "px";
@@ -1665,8 +1812,8 @@
   els.lockLayout.addEventListener("click", () => toggleLock("layout"));
   els.lockColors.addEventListener("click", () => toggleLock("colors"));
   els.lockSymbol.addEventListener("click", () => toggleLock("symbol"));
-  els.lockRatio.addEventListener("click", () => toggleLock("ratio"));
   els.lockDetail.addEventListener("click", () => toggleLock("detail"));
+  els.lockName.addEventListener("click", () => toggleLock("name"));
 
   els.shareBtn.addEventListener("click", () => {
     const open = els.shareMenu.hidden;

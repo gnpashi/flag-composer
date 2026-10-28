@@ -8,10 +8,12 @@ build step, no network calls.
 - **17 layouts**: horizontal and vertical stripe sets, diagonal split and diagonal stripes,
   Nordic and centred crosses, canton, chevron, hoist triangle, central disc, bicolor with
   emblem, saltire.
-- **15 emblems** drawn as SVG: star, star cluster, sun, crescent, disc, diamond, mountain,
-  tree, crown, waves, flower, lightning, abstract mark, compass, none.
-- **18 curated palettes** built the way real flags are: one field, one metal, distinct
-  accents. Adjacent regions are checked for contrast, emblems are coloured against whatever
+- **29 emblems** drawn as SVG: star, star cluster, sun, crescent, crescent-and-star, disc,
+  diamond, mountain, tree, crown, waves, flower, lightning, abstract mark, compass, anchor,
+  shield, key, book, gear, flame, bird, fish, tower, crossed spears, branch, hexagon, spiral,
+  and none. Each one is coloured against the surface it actually sits on — a disc, a bar, a canton.
+- **31 palettes** built the way real flags are: one field, one metal, distinct accents — plus
+  a few that no real ministry would approve (Neon Marsh, Rose Quartz, Sakura, Volcanic). Adjacent regions are checked for contrast, emblems are coloured against whatever
   is actually behind them, and a flag never repeats a colour.
 - **Five ratios** — 2:1, 3:2, 1:1, 2:3, 1:2. Every layout, emblem and export follows the chosen shape.
 - **Locks** for layout, colours, symbol, ratio and detail: unlocked properties regenerate around them.
