@@ -1827,10 +1827,16 @@
     let layout;
     if (locks.layout && current) {
       layout = current.layout;
-    } else if (locks.parts && current && (LAYOUTS.find((l) => l.id === current.layout) || {}).count) {
-      // Locked sizes only make sense within the same number of stripes.
-      const count = LAYOUTS.find((l) => l.id === current.layout).count;
-      layout = weightedPick(LAYOUTS.filter((l) => l.count === count).map((l) => [l.id, l.weight || 6]));
+    } else if (locks.parts && current && LAYOUTS.find((l) => l.id === current.layout)
+      && (LAYOUTS.find((l) => l.id === current.layout).count || LAYOUTS.find((l) => l.id === current.layout).adjust)) {
+      const now = LAYOUTS.find((l) => l.id === current.layout);
+      if (now.count) {
+        // Same number of stripes, so the weights still mean something.
+        layout = weightedPick(LAYOUTS.filter((l) => l.count === now.count).map((l) => [l.id, l.weight || 6]));
+      } else {
+        // A layout with its own proportions is kept as it is.
+        layout = now.id;
+      }
     } else {
       layout = weightedPick(LAYOUTS.map((l) => [l.id, l.weight || 6]));
     }
@@ -1858,9 +1864,11 @@
       ratio: current && current.ratio ? current.ratio
         : pick(["3:2", "3:2", "3:2", "2:1", "1:1", "2:3", "1:2"]),
       bands,
-      adjust: spec && spec.adjust ? (current && current.layout === layout && Array.isArray(current.adjust)
-        ? current.adjust.slice()
-        : spec.adjust.map((item) => item.def)) : null,
+      adjust: spec && spec.adjust
+        ? (locks.parts && current && current.layout === layout && Array.isArray(current.adjust)
+          ? current.adjust.slice()
+          : spec.adjust.map((item) => Math.round(clamp(item.def + between(-14, 14), 18, 88))))
+        : null,
       complexity: Math.round(complexity),
       colors,
       name: keepName ? keepName.name : makeName(),
@@ -2452,6 +2460,7 @@
   function applyLayout(id) {
     state.config.layout = id;
     const spec = LAYOUTS.find((l) => l.id === id);
+    state.config.adjust = spec && spec.adjust ? spec.adjust.map((item) => item.def) : null;
     if (spec && spec.count && state.config.colors.length < spec.count) {
       state.config.colors = arrangeColors(paletteFor(state.config.palette), spec.count);
     }
@@ -2479,6 +2488,18 @@
   function applyComplexity(value) {
     state.config.complexity = Number(value);
     commitEdit();
+  }
+
+  let pendingFrame = 0;
+
+  /* Redraw just the flag. Dragging a slider must not rebuild the panel it lives in. */
+  function paintFlagOnly() {
+    if (!state.config) return;
+    if (pendingFrame) return;
+    pendingFrame = window.requestAnimationFrame(() => {
+      pendingFrame = 0;
+      els.card.innerHTML = buildFlag(state.config);
+    });
   }
 
   function commitEdit() {
@@ -2648,9 +2669,7 @@
       const next = spec.adjust.map((item, i) => adjustFor(spec, i));
       next[index] = Number(adjustInput.value);
       state.config.adjust = next;
-      const label = adjustInput.parentElement.querySelector(".band-value");
-      if (label) label.textContent = adjustInput.value + "%";
-      commitEdit();
+      paintFlagOnly();
       return;
     }
 
@@ -2665,8 +2684,12 @@
       : Array.from({ length: spec.count }, () => 1);
     next[index] = Number(input.value);
     state.config.bands = next;
-    const label = input.parentElement.querySelector(".band-value");
-    if (label) label.textContent = input.value;
+    paintFlagOnly();
+  });
+
+  /* Persist and record history once the finger is lifted. */
+  els.bands.addEventListener("change", (event) => {
+    if (!event.target.closest("[data-band],[data-adjust]")) return;
     commitEdit();
   });
 
