@@ -1282,26 +1282,25 @@
         return `<path d="M ${cx - s * 0.32} ${cy - s * 0.4} L ${cx + s * 0.32} ${cy - s * 0.4} L ${cx + s * 0.32} ${cy + s * 0.02} Q ${cx + s * 0.3} ${cy + s * 0.36} ${cx} ${cy + s * 0.46} Q ${cx - s * 0.3} ${cy + s * 0.36} ${cx - s * 0.32} ${cy + s * 0.02} Z" fill="${color}"/>` +
           `<path d="M ${cx} ${cy - s * 0.31} L ${cx} ${cy + s * 0.36}" stroke="${luminance(color) > 0.55 ? "rgba(0,0,0,0.22)" : "rgba(255,255,255,0.35)"}" stroke-width="${(s * 0.05).toFixed(1)}"/>`;
       case "key": {
-        // Drawn in local coordinates, then shifted so its bounding box is centred on the anchor.
+        // Everything in one local frame: bow on the left, a shaft that meets it at its centre
+        // line, two bits hanging from the shaft. The frame is then centred on the anchor.
         const k = s;
         const ringR = k * 0.15;
         const stroke = k * 0.075;
-        const outer = ringR + stroke / 2;
-        const w = k * 0.86;
-        const h = k * 0.3725;
-        // Centre the drawn box (ring bbox to the tip of the bit), not the nominal width.
-        const dx = cx - k * 0.4488;
-        const dy = cy - k * 0.205;
-        const ink = `fill="${color}"`;
-        const ringCx = outer;
-        const ringCy = outer;
+        const ringCx = ringR + stroke / 2;
+        const ringCy = ringR + stroke / 2;
         const shaftTop = ringCy - k * 0.055;
         const shaftH = k * 0.11;
+        const boxW = k * 0.86;
+        const boxH = k * 0.3725;
+        const dx = cx - boxW / 2;
+        const dy = cy - boxH / 2 + k * 0.012;
+        const ink = `fill="${color}"`;
         return `<g transform="translate(${dx.toFixed(2)} ${dy.toFixed(2)})">` +
           `<circle cx="${ringCx.toFixed(2)}" cy="${ringCy.toFixed(2)}" r="${ringR.toFixed(2)}" fill="none" stroke="${color}" stroke-width="${stroke.toFixed(2)}"/>` +
-          `<rect x="${(ringCx - k * 0.02).toFixed(2)}" y="${shaftTop.toFixed(2)}" width="${(k * 0.56).toFixed(2)}" height="${shaftH.toFixed(2)}" ${ink}/>` +
-          `<rect x="${(k * 0.66).toFixed(2)}" y="${(shaftTop + shaftH).toFixed(2)}" width="${(k * 0.075).toFixed(2)}" height="${(k * 0.13).toFixed(2)}" ${ink}/>` +
-          `<rect x="${(k * 0.785).toFixed(2)}" y="${(shaftTop + shaftH).toFixed(2)}" width="${(k * 0.075).toFixed(2)}" height="${(k * 0.09).toFixed(2)}" ${ink}/>` +
+          `<rect x="${(k * 0.3).toFixed(2)}" y="${shaftTop.toFixed(2)}" width="${(k * 0.56).toFixed(2)}" height="${shaftH.toFixed(2)}" ${ink}/>` +
+          `<rect x="${(k * 0.62).toFixed(2)}" y="${(shaftTop + shaftH).toFixed(2)}" width="${(k * 0.075).toFixed(2)}" height="${(k * 0.13).toFixed(2)}" ${ink}/>` +
+          `<rect x="${(k * 0.745).toFixed(2)}" y="${(shaftTop + shaftH).toFixed(2)}" width="${(k * 0.075).toFixed(2)}" height="${(k * 0.09).toFixed(2)}" ${ink}/>` +
           `</g>`;
       }
       case "book":
