@@ -2055,6 +2055,10 @@
   /* ================================================================ rendering */
   function paint() {
     if (!state.config) return;
+    if (pendingFrame) {
+      window.cancelAnimationFrame(pendingFrame);
+      pendingFrame = 0;
+    }
     els.card.innerHTML = buildFlag(state.config);
     els.card.classList.remove("is-new");
     void els.card.offsetWidth;
@@ -2164,7 +2168,8 @@
   function emblemValues() {
     const scale = Math.round((Number(state.config.symbolScale) || 1) * 100);
     const shift = Array.isArray(state.config.symbolShift) ? state.config.symbolShift : [0, 0];
-    return [scale, Math.round(Number(shift[0]) || 0), Math.round(Number(shift[1]) || 0)];
+    const tenth = (value) => Math.round((Number(value) || 0) * 10) / 10;
+    return [scale, tenth(shift[0]), tenth(shift[1])];
   }
 
   function paintEmblemControl() {
@@ -2174,13 +2179,13 @@
     const sizeIcon = '<svg class="band-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5"></path><path d="M20 15v5h-5"></path><path d="M4 4l6 6"></path><path d="M20 20l-6-6"></path></svg>';
     const rows = [
       ["scale", "Size", scale, 40, 220, sizeIcon],
-      ["x", "Across", shiftX, -150, 150, '<span class="band-axis">X</span>'],
-      ["y", "Down", shiftY, -150, 150, '<span class="band-axis">Y</span>']
+      ["x", "Across", shiftX, -60, 60, '<span class="band-axis">X</span>'],
+      ["y", "Down", shiftY, -60, 60, '<span class="band-axis">Y</span>']
     ];
     els.emblemSliders.innerHTML = rows.map(([key, label, value, min, max, mark]) =>
       '<label class="band" title="Emblem ' + label.toLowerCase() + '">' +
       '<span class="band-label">' + mark + '</span>' +
-      '<input type="range" min="' + min + '" max="' + max + '" step="1" value="' + value + '" data-emblem="' + key + '" aria-label="Emblem ' + label.toLowerCase() + '"' + (active ? "" : " disabled") + '>' +
+      '<input type="range" min="' + min + '" max="' + max + '" step="' + (key === "scale" ? 1 : 0.5) + '" value="' + value + '" data-emblem="' + key + '" aria-label="Emblem ' + label.toLowerCase() + '"' + (active ? "" : " disabled") + '>' +
       '<span class="band-value">' + value + '%</span>' +
       "</label>"
     ).join("");
@@ -2632,6 +2637,7 @@
     pendingFrame = window.requestAnimationFrame(() => {
       pendingFrame = 0;
       els.card.innerHTML = buildFlag(state.config);
+      drawEmblemGrab();
     });
   }
 
@@ -2807,7 +2813,7 @@
     if (!input) return;
     setEmblem(input.dataset.emblem, Number(input.value));
     const label = input.parentElement.querySelector(".band-value");
-    if (label) label.textContent = input.value + "%";
+    if (label) label.textContent = (input.dataset.emblem === "scale" ? Number(input.value) : Number(input.value).toFixed(1)) + "%";
     paintFlagOnly();
     drawEmblemGrab();
   });
@@ -2823,7 +2829,9 @@
     if (!event.target.closest(".emblem-grab rect")) return;
     event.preventDefault();
     emblemDrag = { startX: event.clientX, startY: event.clientY, shift: (state.config.symbolShift || [0, 0]).slice() };
-    event.target.setPointerCapture(event.pointerId);
+    // Capture on the card: the overlay is rebuilt on every frame, so capturing it would
+    // leave the pointer talking to a node that no longer exists.
+    els.card.setPointerCapture(event.pointerId);
   });
 
   els.card.addEventListener("pointermove", (event) => {
@@ -2834,9 +2842,10 @@
     const viewBox = (svg.getAttribute("viewBox") || "0 0 900 600").split(" ").map(Number);
     const dxPercent = ((event.clientX - emblemDrag.startX) / box.width) * 100;
     const dyPercent = ((event.clientY - emblemDrag.startY) / box.height) * 100;
+    const fine = (value) => Math.round(value * 2) / 2;
     state.config.symbolShift = [
-      Math.max(-150, Math.min(150, Math.round(emblemDrag.shift[0] + dxPercent))),
-      Math.max(-150, Math.min(150, Math.round(emblemDrag.shift[1] + dyPercent)))
+      Math.max(-60, Math.min(60, fine(emblemDrag.shift[0] + dxPercent))),
+      Math.max(-60, Math.min(60, fine(emblemDrag.shift[1] + dyPercent)))
     ];
     paintFlagOnly();
     drawEmblemGrab();
