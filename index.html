@@ -185,7 +185,8 @@
       "layout symbol"
       "bands bands"
       "palette palette"
-      "colours ratio"
+      "ratio ratio"
+      "colours colours"
       "complexity complexity";
     gap: 12px;
     max-width: 1040px;
@@ -1325,12 +1326,11 @@
 
     const spec = LAYOUTS.find((l) => l.id === layout);
     const needed = spec && spec.count ? Math.min(4, spec.count) : (chance(0.5) ? 3 : 4);
-    // Part sizes belong to the person, not to the dice: they survive Generate and only
-    // reset when the number of stripes changes.
+    // Locked parts keep their exact widths; otherwise every new flag gets new proportions.
     const bands = spec && spec.count
-      ? (current && Array.isArray(current.bands) && current.bands.length === spec.count
+      ? (locks.parts && current && Array.isArray(current.bands) && current.bands.length === spec.count
         ? current.bands.slice()
-        : Array.from({ length: spec.count }, () => 1))
+        : pick(STRIPE_RATIOS[spec.count] || [[1, 1]]).slice(0, spec.count))
       : null;
     const colors = locks.colors && current ? current.colors.slice() : arrangeColors(paletteFor(palette), needed);
 
