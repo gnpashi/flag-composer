@@ -2352,7 +2352,12 @@
     } catch (error) { /* ignore */ }
   }
 
-  const configKey = (config) => [config.layout, config.symbol, config.palette, config.colors.join(""), config.name, config.ratio, (config.bands || []).join("-"), (config.adjust || []).join("-")].join("|");
+  /* Everything that makes a flag unique, so a changed emblem is a new flag for the heart. */
+  const configKey = (config) => [
+    config.layout, config.symbol, config.palette, config.colors.join(""), config.name, config.ratio,
+    (config.bands || []).join("-"), (config.adjust || []).join("-"),
+    Number(config.symbolScale) || 1, (config.symbolShift || [0, 0]).join("-")
+  ].join("|");
   const isFavourite = (config) => !!config && state.favourites.some((f) => configKey(f) === configKey(config));
 
   function toggleFavourite() {
