@@ -132,12 +132,10 @@
   }
 
   .flag-card .emblem-grab rect {
-    fill: rgba(255, 255, 255, 0.001);
-    stroke: rgba(14, 110, 245, 0.75);
-    stroke-width: 1.5;
-    stroke-dasharray: 6 5;
+    fill: rgba(0, 0, 0, 0);
+    stroke: none;
     cursor: move;
-    vector-effect: non-scaling-stroke;
+    pointer-events: all;
   }
 
   .flag-card.is-new { animation: flagIn 380ms var(--ease); }
@@ -269,6 +267,9 @@
     background: transparent;
   }
   .band-dot { width: 12px; height: 12px; border-radius: 3px; flex: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.14); }
+  .band-label { display: flex; align-items: center; justify-content: center; width: 14px; flex: none; color: var(--ink-soft); }
+  .band-icon { width: 13px; height: 13px; }
+  .band-axis { font-size: 10.5px; font-weight: 800; letter-spacing: 0.02em; }
   .band-value { font-size: 11px; font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
   .control-complexity { grid-area: complexity; }
 
@@ -793,7 +794,10 @@
     </div>
 
     <div class="control control-emblem" id="emblem-control">
-      <div class="control-head"><label id="emblem-label">Emblem</label></div>
+      <div class="control-head">
+        <label id="emblem-label">Emblem</label>
+        <button class="lock" id="lock-emblem" type="button" aria-pressed="false" aria-label="Lock emblem" title="Lock emblem"></button>
+      </div>
       <div class="bands" id="emblem"></div>
     </div>
 
@@ -1916,8 +1920,12 @@
           ? current.adjust.slice()
           : spec.adjust.map((item) => Math.round(clamp(item.def + between(-14, 14), 18, 88))))
         : null,
-      symbolScale: current ? (Number(current.symbolScale) || 1) : 1,
-      symbolShift: current && Array.isArray(current.symbolShift) ? current.symbolShift.slice() : [0, 0],
+      symbolScale: locks.emblem && current
+        ? (Number(current.symbolScale) || 1)
+        : Math.round(between(82, 138)) / 100,
+      symbolShift: locks.emblem && current && Array.isArray(current.symbolShift)
+        ? current.symbolShift.slice()
+        : [Math.round(between(-12, 12)), Math.round(between(-10, 10))],
       complexity: Math.round(complexity),
       colors,
       name: keepName ? keepName.name : makeName(),
@@ -1934,7 +1942,7 @@
     config: null,
     history: [],
     index: -1,
-    locks: { layout: false, colors: false, symbol: false, detail: false, name: false, parts: false },
+    locks: { layout: false, colors: false, symbol: false, detail: false, name: false, parts: false, emblem: false },
     favourites: []
   };
 
@@ -1983,6 +1991,7 @@
     emblemControl: document.getElementById("emblem-control"),
     emblemLabel: document.getElementById("emblem-label"),
     emblemSliders: document.getElementById("emblem"),
+    lockEmblem: document.getElementById("lock-emblem"),
 
     toast: document.getElementById("toast")
   };
@@ -1993,7 +2002,8 @@
 
   function syncLocks() {
     [["layout", els.lockLayout], ["colors", els.lockColors], ["symbol", els.lockSymbol],
-      ["detail", els.lockDetail], ["name", els.lockName], ["parts", els.lockParts]].forEach(([key, button]) => {
+      ["detail", els.lockDetail], ["name", els.lockName], ["parts", els.lockParts],
+      ["emblem", els.lockEmblem]].forEach(([key, button]) => {
       const on = state.locks[key];
       button.setAttribute("aria-pressed", on ? "true" : "false");
       button.innerHTML = on ? LOCK_ON : LOCK_OFF;
@@ -2152,15 +2162,17 @@
     const active = state.config.symbol && state.config.symbol !== "none";
     els.emblemControl.classList.toggle("is-off", !active);
     const [scale, shiftX, shiftY] = emblemValues();
+    const sizeIcon = '<svg class="band-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5"></path><path d="M20 15v5h-5"></path><path d="M4 4l6 6"></path><path d="M20 20l-6-6"></path></svg>';
     const rows = [
-      ["scale", "Size", scale, 40, 220, "%"],
-      ["x", "Across", shiftX, -45, 45, "%"],
-      ["y", "Down", shiftY, -45, 45, "%"]
+      ["scale", "Size", scale, 40, 220, sizeIcon],
+      ["x", "Across", shiftX, -45, 45, '<span class="band-axis">X</span>'],
+      ["y", "Down", shiftY, -45, 45, '<span class="band-axis">Y</span>']
     ];
-    els.emblemSliders.innerHTML = rows.map(([key, label, value, min, max, suffix]) =>
-      '<label class="band" title="' + label + '">' +
-      '<span class="band-value">' + value + suffix + '</span>' +
+    els.emblemSliders.innerHTML = rows.map(([key, label, value, min, max, mark]) =>
+      '<label class="band" title="Emblem ' + label.toLowerCase() + '">' +
+      '<span class="band-label">' + mark + '</span>' +
       '<input type="range" min="' + min + '" max="' + max + '" step="1" value="' + value + '" data-emblem="' + key + '" aria-label="Emblem ' + label.toLowerCase() + '"' + (active ? "" : " disabled") + '>' +
+      '<span class="band-value">' + value + '%</span>' +
       "</label>"
     ).join("");
   }
@@ -2969,6 +2981,7 @@
   els.lockDetail.addEventListener("click", () => toggleLock("detail"));
   els.lockName.addEventListener("click", () => toggleLock("name"));
   els.lockParts.addEventListener("click", () => toggleLock("parts"));
+  els.lockEmblem.addEventListener("click", () => toggleLock("emblem"));
 
   els.shareBtn.addEventListener("click", () => {
     const open = els.shareMenu.hidden;
